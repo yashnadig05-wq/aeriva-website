@@ -1,0 +1,2204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AERIVA — Building Living Systems</title>
+<meta name="description" content="AERIVA explores the integration of controlled microalgae cultivation into architectural structures. An early-stage research and product development concept.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="assets/aeriva-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Italiana&family=Outfit:wght@200;300;400;500&family=Playfair+Display:ital,wght@1,400;1,500&display=swap" rel="stylesheet">
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/loaders/GLTFLoader.js": "https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<style>
+/* ==========================================================================
+   AERIVA — design tokens
+   ========================================================================== */
+:root{
+  --forest:#1F5014;
+  --bio:#6BE04A;
+  --bio-soft:rgba(107,224,74,.75);
+  --coral:#FF4F79;
+  --black:#000;
+  --white:#fff;
+  --charcoal:#0d0f0e;
+  --graphite:#2a2e2c;
+  --grey:#8b908d;
+  --line:rgba(255,255,255,.08);
+  --line-strong:rgba(255,255,255,.16);
+  --text-dim:rgba(255,255,255,.62);
+  --text-faint:rgba(255,255,255,.4);
+  --pad:clamp(20px,4.2vw,72px);
+  --header:72px;
+  --f-display:'Italiana', 'Times New Roman', serif;
+  --f-ui:'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-edit:'Playfair Display', Georgia, serif;
+  --ease:cubic-bezier(.19,.72,.12,1);
+  --ease-io:cubic-bezier(.65,.05,.25,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{
+  background:var(--black);color:var(--white);
+  font-family:var(--f-ui);font-weight:300;font-size:15px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  overflow-x:hidden;
+}
+img,svg{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+::selection{background:var(--coral);color:#000}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:1px solid var(--coral);outline-offset:4px}
+
+/* ==========================================================================
+   Fixed layers
+   ========================================================================== */
+#gl{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block;touch-action:pan-y}
+.fallback-stage{position:fixed;inset:0;z-index:0;display:none;
+  background:radial-gradient(80% 70% at 70% 45%,rgba(31,80,20,.45),transparent 60%),radial-gradient(60% 60% at 20% 90%,rgba(8,40,44,.6),transparent 70%),#000}
+.fallback-stage img{position:absolute;right:8vw;top:50%;transform:translateY(-50%);height:78vh;width:auto;object-fit:contain;
+  -webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent);mask-image:radial-gradient(closest-side,#000 70%,transparent);opacity:.9}
+.no-webgl .fallback-stage{display:block}
+.no-webgl #gl{display:none}
+
+.grid{position:fixed;inset:0;z-index:1;pointer-events:none}
+.grid .v{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.grid .h{position:absolute;left:0;right:0;height:1px;background:var(--line);top:calc(100% - 64px)}
+.grid .dot{position:absolute;width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.55);margin-left:-1px;
+  animation:drift var(--dur,26s) linear infinite;animation-delay:var(--delay,0s);opacity:0}
+.grid .dot.c{background:var(--coral)}
+@keyframes drift{0%{transform:translateY(-5vh);opacity:0}10%{opacity:.8}90%{opacity:.8}100%{transform:translateY(105vh);opacity:0}}
+
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%)}
+
+/* ==========================================================================
+   Header
+   ========================================================================== */
+.header{position:fixed;top:0;left:0;right:0;z-index:30;height:var(--header);
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 var(--pad);
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,0));
+  transition:transform .8s var(--ease),opacity .8s var(--ease)}
+.brand{display:flex;align-items:center;gap:12px;justify-self:start}
+.brand img{width:26px;height:auto}
+.brand span{font-family:var(--f-display);font-size:21px;letter-spacing:.32em;padding-left:2px}
+.nav{display:flex;align-items:center;height:100%}
+.nav a{position:relative;display:flex;align-items:center;gap:10px;height:100%;padding:0 22px;
+  font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--text-dim);transition:color .4s}
+.nav a+a{border-left:1px solid var(--line)}
+.nav a .n{font-size:10px;color:var(--text-faint);transition:color .4s}
+.nav a::after{content:"";position:absolute;left:22px;right:22px;bottom:-1px;height:1px;background:var(--coral);
+  transform:scaleX(0);transform-origin:left;transition:transform .6s var(--ease)}
+.nav a:hover{color:#fff}
+.nav a.is-active{color:#fff}
+.nav a.is-active .n{color:var(--coral)}
+.nav a.is-active::after{transform:scaleX(1)}
+.header-right{justify-self:end;display:flex;align-items:center;gap:18px}
+.contact-btn{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;
+  padding:10px 18px;border:1px solid var(--line-strong);border-radius:40px;transition:border-color .4s,background .4s}
+.contact-btn i{width:6px;height:6px;border-radius:50%;background:var(--coral);box-shadow:0 0 10px var(--coral)}
+.contact-btn:hover{border-color:var(--coral);background:rgba(255,79,121,.08)}
+.menu-btn{display:none;font-size:11px;letter-spacing:.24em;text-transform:uppercase;padding:10px 0}
+
+.mobile-menu{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  display:flex;flex-direction:column;justify-content:center;padding:var(--pad);gap:6px;
+  opacity:0;visibility:hidden;transition:opacity .5s var(--ease),visibility .5s}
+.mobile-menu.open{opacity:1;visibility:visible}
+.mobile-menu a{font-family:var(--f-display);font-size:clamp(34px,10vw,56px);line-height:1.2;display:flex;align-items:baseline;gap:16px;
+  padding:8px 0;border-bottom:1px solid var(--line)}
+.mobile-menu a small{font-family:var(--f-ui);font-size:11px;letter-spacing:.2em;color:var(--coral)}
+
+/* ==========================================================================
+   Story progress
+   ========================================================================== */
+.progress{position:fixed;right:var(--pad);top:50%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;gap:14px;
+  pointer-events:auto}
+.progress button{display:flex;align-items:center;gap:12px;flex-direction:row-reverse;padding:2px 0}
+.progress .lbl{font-size:10px;letter-spacing:.2em;color:var(--text-faint);transition:color .4s}
+.progress .track{position:relative;width:1px;height:46px;background:rgba(255,255,255,.14);overflow:hidden}
+.progress .fill{position:absolute;inset:0;background:var(--coral);transform-origin:top;transform:scaleY(0)}
+.progress button.is-active .lbl{color:#fff}
+.progress .total{font-size:10px;letter-spacing:.2em;color:var(--text-faint);text-align:right;margin-top:6px}
+
+/* ==========================================================================
+   Cursor
+   ========================================================================== */
+.cursor{position:fixed;left:0;top:0;z-index:100;pointer-events:none;border-radius:50%;
+  will-change:transform;opacity:0;transition:opacity .3s}
+.has-cursor.cursor-ready .cursor{opacity:1}
+.cursor-in{width:8px;height:8px;border:1px solid #fff;margin:-4px 0 0 -4px;transition:opacity .3s,background .3s,border-color .3s}
+.cursor-out{width:40px;height:40px;margin:-20px 0 0 -20px;border:1px solid rgba(255,255,255,.28);
+  transition:opacity .3s,width .45s var(--ease),height .45s var(--ease),margin .45s var(--ease),border-color .35s,background .35s}
+.cursor.is-hover.cursor-out{width:62px;height:62px;margin:-31px 0 0 -31px;border-color:rgba(255,79,121,.75);background:rgba(255,79,121,.06)}
+.cursor.is-hover.cursor-in{background:var(--coral);border-color:var(--coral)}
+.cursor.is-down.cursor-out{width:30px;height:30px;margin:-15px 0 0 -15px}
+.has-cursor, .has-cursor a, .has-cursor button, .has-cursor input, .has-cursor textarea, .has-cursor label{cursor:none}
+
+/* ==========================================================================
+   Loader
+   ========================================================================== */
+.loader{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;
+  transition:opacity 1.2s var(--ease),visibility 1.2s}
+.loader.done{opacity:0;visibility:hidden}
+.loader img{width:64px;opacity:.95;animation:breathe 2.8s ease-in-out infinite}
+.loader .word{font-family:var(--f-display);font-size:28px;letter-spacing:.5em;padding-left:.5em}
+.loader .bar{width:180px;height:1px;background:rgba(255,255,255,.12);position:relative;overflow:hidden}
+.loader .bar i{position:absolute;inset:0;background:var(--coral);transform-origin:left;transform:scaleX(0);transition:transform .6s var(--ease)}
+.loader .msg{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--text-faint)}
+@keyframes breathe{0%,100%{filter:drop-shadow(0 0 0 rgba(107,224,74,0))}50%{filter:drop-shadow(0 0 18px rgba(107,224,74,.55))}}
+
+/* ==========================================================================
+   Stages / layout
+   ========================================================================== */
+main{position:relative;z-index:5}
+.stage{position:relative;height:var(--h,100vh)}
+.sticky{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.frame{position:absolute;inset:var(--header) var(--pad) 64px var(--pad)}
+
+.eyebrow{display:flex;align-items:center;gap:14px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--text-dim)}
+.eyebrow b{font-weight:400;color:var(--coral)}
+.eyebrow .rule{width:42px;height:1px;background:var(--line-strong)}
+.h-display{font-family:var(--f-display);font-weight:400;line-height:.92;letter-spacing:.005em}
+.h-xl{font-size:clamp(52px,8.4vw,150px)}
+.h-l{font-size:clamp(44px,6.2vw,108px)}
+.h-m{font-size:clamp(34px,4.2vw,70px)}
+.edit{font-family:var(--f-edit);font-style:italic;font-weight:400;line-height:1.3}
+.lead{font-family:var(--f-edit);font-style:italic;font-size:clamp(19px,1.7vw,27px);line-height:1.35;color:rgba(255,255,255,.9)}
+.body{color:var(--text-dim);font-size:clamp(14px,1.02vw,16px);line-height:1.75;max-width:46ch}
+.body+.body{margin-top:14px}
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;
+  padding:6px 11px;border:1px solid var(--line-strong);border-radius:30px;color:var(--text-dim);white-space:nowrap}
+.tag i{width:5px;height:5px;border-radius:50%;background:var(--bio)}
+.tag.coral i{background:var(--coral)}
+.tag.dim i{background:var(--grey)}
+
+/* split headings */
+.split .ln{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+.split .ch{display:inline-block;transform:translateY(112%) rotate(4deg);transform-origin:left bottom;
+  transition:transform 1.25s var(--ease);transition-delay:calc(var(--i) * 32ms)}
+.is-in .split .ch{transform:none}
+.rv{opacity:0;transform:translateY(26px);transition:opacity 1.1s var(--ease),transform 1.2s var(--ease);transition-delay:var(--d,0s)}
+.is-in .rv{opacity:1;transform:none}
+.is-in .rv.out{opacity:0;transform:translateY(-14px)}
+
+/* ==========================================================================
+   HERO
+   ========================================================================== */
+#hero .frame{display:flex;flex-direction:column;justify-content:space-between;padding-top:5vh}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+.hero-meta{font-size:11px;letter-spacing:.32em;color:var(--text-dim)}
+.hero-meta span{color:var(--text-faint);margin:0 .5em}
+.hero-coord{font-size:10px;letter-spacing:.2em;color:var(--text-faint);text-align:right;line-height:1.9;margin-right:calc(var(--pad) * .4 + 40px)}
+.hero-main{max-width:56vw}
+.hero-word{font-family:var(--f-display);font-size:clamp(72px,12.2vw,228px);line-height:.86;letter-spacing:.06em;margin-left:-.04em}
+.hero-sub{margin-top:clamp(14px,2vw,30px);display:flex;align-items:center;gap:18px;font-size:clamp(11px,1vw,14px);letter-spacing:.52em;font-weight:300}
+.hero-sub .rule{width:56px;height:1px;background:var(--coral)}
+.hero-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+.hero-statement{max-width:30ch;font-size:clamp(18px,1.6vw,25px)}
+.scroll-ind{display:flex;flex-direction:column;align-items:center;gap:12px;font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:var(--text-dim)}
+.scroll-ind .line{width:1px;height:54px;background:rgba(255,255,255,.18);position:relative;overflow:hidden}
+.scroll-ind .line::after{content:"";position:absolute;left:-1px;width:3px;height:14px;border-radius:2px;background:var(--coral);animation:scrollDot 2.4s var(--ease-io) infinite}
+@keyframes scrollDot{0%{top:-14px}100%{top:54px}}
+.finish{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.finish-label{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--text-faint)}
+.finish-opts{display:flex;gap:6px}
+.finish-opts button{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.18em;text-transform:uppercase;padding:8px 13px;
+  border:1px solid var(--line-strong);border-radius:30px;color:var(--text-dim);transition:border-color .4s,color .4s}
+.finish-opts button i{width:9px;height:9px;border-radius:50%}
+.finish-opts button[data-finish="silver"] i{background:linear-gradient(135deg,#f2f3f4,#8d9296)}
+.finish-opts button[data-finish="pearl"] i{background:linear-gradient(135deg,#f3ead8,#c8a04a)}
+.finish-opts button.is-active{border-color:var(--coral);color:#fff}
+.finish-note{font-size:10px;letter-spacing:.06em;color:var(--text-faint);max-width:30ch;text-align:right;line-height:1.5}
+
+/* ==========================================================================
+   CHAPTER 01
+   ========================================================================== */
+.col-left{position:absolute;left:0;top:50%;transform:translateY(-50%);width:min(44vw,640px)}
+.col-right{position:absolute;right:calc(var(--pad) * .2 + 48px);top:50%;transform:translateY(-50%);width:min(40vw,560px)}
+.col-left > * + *, .col-right > * + *{margin-top:clamp(16px,2.2vh,28px)}
+.ch-num{position:absolute;left:0;bottom:0;font-family:var(--f-display);font-size:clamp(90px,14vw,240px);line-height:.75;color:rgba(255,255,255,.035);pointer-events:none}
+.pillars{display:flex;gap:28px;padding-top:6px;border-top:1px solid var(--line)}
+.pillars div{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--text-dim);padding-top:14px}
+.pillars div b{display:block;font-weight:400;color:var(--coral);font-size:10px;margin-bottom:4px}
+
+/* Editorial mask */
+.mask-wrap{position:absolute;left:0;top:50%;transform:translateY(-50%);width:min(50vw,820px)}
+.mask{position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;clip-path:inset(0 0 100% 0);background:#050505}
+.mask img{width:100%;height:100%;object-fit:cover;transform:scale(1.18);transform-origin:50% 30%;will-change:transform}
+.mask::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);pointer-events:none}
+.mask-missing{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:12px;color:var(--text-faint);letter-spacing:.08em}
+.mask.is-missing .mask-missing{display:flex}
+.mask-cap{display:flex;justify-content:space-between;gap:20px;margin-top:16px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--text-faint)}
+.mask-quote{margin-top:clamp(18px,3vh,34px);font-size:clamp(22px,2.3vw,38px);max-width:22ch}
+.mask-index{position:absolute;right:0;top:-30px;font-size:10px;letter-spacing:.22em;color:var(--text-faint)}
+
+/* ==========================================================================
+   CHAPTER 02 — biology
+   ========================================================================== */
+.bio-phase{transition:opacity .9s var(--ease),transform 1s var(--ease)}
+.bio-b{position:absolute;inset:0;opacity:0;transform:translateY(30px);pointer-events:none}
+#biology.phase-b .bio-a{opacity:0;transform:translateY(-30px);pointer-events:none}
+#biology.phase-b .bio-b{opacity:1;transform:none;pointer-events:auto}
+.sys-list{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;border-top:1px solid var(--line)}
+.sys-list li{list-style:none;display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;color:rgba(255,255,255,.82)}
+.sys-list li b{font-weight:400;font-size:10px;color:var(--coral);letter-spacing:.12em}
+.organism{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;padding:18px;border:1px solid var(--line);background:rgba(0,0,0,.35);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.organism img{width:92px;height:122px;object-fit:cover}
+.organism h4{font-family:var(--f-edit);font-style:italic;font-weight:400;font-size:22px;line-height:1.2}
+.organism p{font-size:12.5px;color:var(--text-dim);margin-top:6px;line-height:1.6}
+.equation{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  font-size:clamp(13px,1.05vw,16px);letter-spacing:.04em}
+.equation .t{display:flex;flex-direction:column;align-items:center;gap:2px}
+.equation .t small{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--text-faint)}
+.equation .op{color:var(--text-faint)}
+.equation .arrow{color:var(--coral)}
+.equation .light{color:#ffe9b0}
+.equation .o2{color:var(--bio)}
+.note{font-size:11px;line-height:1.6;color:var(--text-faint);max-width:52ch}
+.note b{color:var(--coral);font-weight:400}
+
+/* ==========================================================================
+   SCIENCE
+   ========================================================================== */
+.sci-grid{position:absolute;inset:0;display:grid;grid-template-columns:minmax(280px,30%) 1fr;gap:clamp(24px,4vw,70px);align-items:center;padding-right:calc(40px + var(--pad) * .3)}
+.sci-text > * + *{margin-top:clamp(12px,1.9vh,24px)}
+.diagram-wrap{position:relative}
+.diagram{width:100%;height:auto;max-height:calc(100vh - 200px)}
+.diagram text{font-family:var(--f-ui);font-size:10.5px;letter-spacing:.16em;fill:rgba(255,255,255,.66);text-transform:uppercase}
+.diagram .lbl-strong{fill:#fff;font-size:11px}
+.diagram .lbl-coral{fill:var(--coral)}
+.diagram .stroke{fill:none;stroke:rgba(255,255,255,.45);stroke-width:1}
+.diagram .pipe{fill:none;stroke:rgba(255,255,255,.22);stroke-width:5;stroke-linecap:round}
+.diagram .flow{fill:none;stroke:var(--bio);stroke-width:1.4;stroke-dasharray:3 9;animation:flow 2.6s linear infinite;opacity:.85}
+.diagram .flow.slow{animation-duration:4.4s}
+.diagram .flow.air{stroke:#cfe9ff;opacity:.6}
+.diagram .sig{fill:none;stroke:rgba(255,79,121,.5);stroke-width:1;stroke-dasharray:2 5}
+.diagram .ray{stroke:#ffe9b0;stroke-width:1;stroke-dasharray:4 7;opacity:.5;animation:flow 3s linear infinite}
+.diagram .sensor{fill:#000;stroke:#fff;stroke-width:1}
+.diagram .packet{fill:var(--coral)}
+.diagram .draw{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 2.4s var(--ease)}
+.is-in .diagram .draw{stroke-dashoffset:0}
+@keyframes flow{to{stroke-dashoffset:-48}}
+.legend{display:flex;flex-wrap:wrap;gap:8px 10px}
+.iface{border:1px solid var(--line);background:rgba(0,0,0,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.iface-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--text-dim)}
+.iface-row{display:grid;grid-template-columns:1fr 92px 64px;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:12px}
+.iface-row:last-child{border-bottom:0}
+.iface-row span{color:rgba(255,255,255,.82)}
+.iface-row em{font-style:normal;font-size:10px;letter-spacing:.14em;color:var(--text-faint);text-align:right}
+.iface-row svg{width:92px;height:22px}
+.iface-row path{fill:none;stroke:rgba(107,224,74,.55);stroke-width:1.2;stroke-dasharray:2 3}
+
+/* ==========================================================================
+   PRODUCTS
+   ========================================================================== */
+.prod-grid{position:absolute;inset:0;display:grid;grid-template-columns:minmax(240px,27%) minmax(0,1fr) minmax(240px,26%);gap:clamp(20px,3.2vw,56px);align-items:center;padding-right:calc(40px + var(--pad) * .3)}
+.prod-intro > * + *{margin-top:clamp(12px,1.8vh,22px)}
+.prod-tabs{list-style:none;border-top:1px solid var(--line);margin-top:clamp(18px,3vh,34px)!important}
+.prod-tabs button{width:100%;display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;text-align:left;padding:13px 0;border-bottom:1px solid var(--line);
+  font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--text-faint);transition:color .4s,padding .6s var(--ease)}
+.prod-tabs button .n{font-size:10px}
+.prod-tabs button .bar{width:0;height:1px;background:var(--coral);transition:width .8s var(--ease)}
+.prod-tabs button:hover{color:#fff}
+.prod-tabs button.is-active{color:#fff;padding-left:10px}
+.prod-tabs button.is-active .n{color:var(--coral)}
+.prod-tabs button.is-active .bar{width:36px}
+.prod-visuals{position:relative;height:min(74vh,760px);width:100%}
+.pv{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;visibility:hidden;clip-path:inset(12% 8% 12% 8%);
+  transition:opacity 1s var(--ease),clip-path 1.3s var(--ease),visibility 1s}
+.pv.is-active{opacity:1;visibility:visible;clip-path:inset(0 0 0 0)}
+.pv-media{position:relative;flex:1;min-height:0;overflow:hidden;border:1px solid var(--line);
+  background:radial-gradient(70% 60% at 50% 55%,rgba(31,80,20,.28),transparent 70%),linear-gradient(#060807,#000)}
+.pv-media img.main{width:100%;height:100%;object-fit:cover;transform:scale(1.08);transition:transform 2.4s var(--ease),opacity .6s}
+.pv.is-active .pv-media img.main{transform:scale(1)}
+.pv-media svg.sch{position:absolute;inset:0;width:100%;height:100%;padding:6% 10%}
+.sch .s{fill:none;stroke:rgba(255,255,255,.62);stroke-width:1.1;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 2.6s var(--ease) .2s}
+.sch .s.thin{stroke:rgba(255,255,255,.26)}
+.sch .g{opacity:0;transition:opacity 1.6s var(--ease) 1s}
+.sch .fl{fill:none;stroke:var(--bio);stroke-width:1.3;stroke-dasharray:3 8;animation:flow 2.8s linear infinite;opacity:0;transition:opacity 1s 1.6s}
+.pv.is-active .sch .s{stroke-dashoffset:0}
+.pv.is-active .sch .g{opacity:1}
+.pv.is-active .sch .fl{opacity:.8}
+.sch text{font-family:var(--f-ui);font-size:9px;letter-spacing:.2em;fill:rgba(255,255,255,.45);text-transform:uppercase}
+.pv-badge{position:absolute;left:14px;top:14px;z-index:2}
+.pv-thumbs{display:flex;gap:6px;margin-top:8px}
+.pv-thumbs button{flex:1;aspect-ratio:1;overflow:hidden;border:1px solid var(--line);opacity:.5;transition:opacity .4s,border-color .4s}
+.pv-thumbs button img{width:100%;height:100%;object-fit:cover}
+.pv-thumbs button.is-active,.pv-thumbs button:hover{opacity:1;border-color:var(--coral)}
+.prod-details{position:relative;min-height:420px}
+.pd{position:absolute;inset:0;opacity:0;visibility:hidden;transform:translateY(20px);transition:opacity .8s var(--ease),transform 1s var(--ease),visibility .8s}
+.pd.is-active{opacity:1;visibility:visible;transform:none;transition-delay:.15s}
+.pd > * + *{margin-top:16px}
+.pd .idx{font-size:10px;letter-spacing:.24em;color:var(--coral)}
+.pd h3{font-family:var(--f-display);font-weight:400;font-size:clamp(34px,3.6vw,60px);line-height:1}
+.pd h3 small{display:block;font-family:var(--f-ui);font-size:11px;letter-spacing:.3em;color:var(--text-faint);margin-bottom:10px}
+.pd dl{border-top:1px solid var(--line)}
+.pd dl div{padding:12px 0;border-bottom:1px solid var(--line)}
+.pd dt{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--text-faint);margin-bottom:4px}
+.pd dd{font-size:13.5px;line-height:1.6;color:rgba(255,255,255,.86)}
+.prod-nav{display:flex;align-items:center;gap:14px;margin-top:22px!important}
+.prod-nav button{width:44px;height:44px;border:1px solid var(--line-strong);border-radius:50%;display:grid;place-items:center;transition:border-color .4s}
+.prod-nav button:hover{border-color:var(--coral)}
+.prod-nav .count{font-size:11px;letter-spacing:.2em;color:var(--text-dim)}
+.prod-nav .count b{color:#fff;font-weight:400}
+
+/* ==========================================================================
+   FUTURE
+   ========================================================================== */
+.future-grid{position:absolute;inset:0;display:grid;grid-template-columns:minmax(260px,32%) minmax(260px,30%) 1fr;gap:clamp(24px,4vw,64px);align-items:center}
+.future-text > * + *{margin-top:clamp(14px,2vh,24px)}
+.path{list-style:none;position:relative;padding-left:34px}
+.path::before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:1px;background:rgba(255,255,255,.12)}
+.path .rail{position:absolute;left:6px;top:8px;width:1px;height:calc(100% - 16px);background:var(--coral);transform-origin:top;transform:scaleY(var(--fill,0))}
+.path li{position:relative;padding:12px 0;border-bottom:1px solid var(--line)}
+.path li::before{content:"";position:absolute;left:-32px;top:19px;width:9px;height:9px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:#000;transition:background .6s,border-color .6s,box-shadow .6s}
+.path li.lit::before{background:var(--coral);border-color:var(--coral);box-shadow:0 0 12px rgba(255,79,121,.7)}
+.path .top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.path h4{font-family:var(--f-display);font-weight:400;font-size:clamp(22px,1.9vw,30px);line-height:1.1}
+.path h4 span{font-family:var(--f-ui);font-size:10px;letter-spacing:.2em;color:var(--text-faint);margin-right:10px;vertical-align:middle}
+.path p{font-size:12.5px;color:var(--text-dim);line-height:1.55;margin-top:2px}
+.path .st{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--text-faint);white-space:nowrap}
+.path li.now .st{color:var(--coral)}
+
+/* ==========================================================================
+   CLOSING
+   ========================================================================== */
+#closing .frame{display:flex;flex-direction:column;justify-content:center}
+.closing-word{font-family:var(--f-display);font-size:clamp(70px,15vw,280px);line-height:.8;letter-spacing:.05em;color:rgba(255,255,255,.05);
+  position:absolute;left:-.04em;top:50%;transform:translateY(-58%);pointer-events:none;white-space:nowrap}
+.closing-text{position:relative;max-width:min(54vw,860px)}
+.closing-text > * + *{margin-top:clamp(18px,3vh,34px)}
+.closing-line{font-size:clamp(40px,5.6vw,98px);line-height:1}
+.closing-line .edit{display:block;color:var(--bio);text-shadow:0 0 40px rgba(107,224,74,.25)}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:14px;padding:16px 26px;border-radius:50px;font-size:11px;letter-spacing:.26em;text-transform:uppercase;
+  border:1px solid var(--line-strong);transition:background .4s,border-color .4s,color .4s}
+.btn.primary{background:#fff;color:#000;border-color:#fff}
+.btn.primary:hover{background:var(--coral);border-color:var(--coral);color:#000}
+.btn:not(.primary):hover{border-color:var(--coral)}
+.btn svg{width:14px;height:14px}
+.footer{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:20px 0 0;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--text-faint)}
+.footer a:hover{color:#fff}
+
+/* ==========================================================================
+   Contact drawer
+   ========================================================================== */
+.drawer-bg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:61;width:min(560px,100vw);background:#060807;border-left:1px solid var(--line);
+  transform:translateX(102%);transition:transform .9s var(--ease);display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+.drawer-open .drawer{transform:none}
+.drawer-open .drawer-bg{opacity:1;visibility:visible}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;padding:22px clamp(22px,4vw,44px);border-bottom:1px solid var(--line)}
+.drawer-head .close{width:40px;height:40px;border:1px solid var(--line-strong);border-radius:50%;display:grid;place-items:center}
+.drawer-head .close:hover{border-color:var(--coral)}
+.drawer-body{padding:clamp(22px,4vw,44px);display:flex;flex-direction:column;gap:22px}
+.drawer h2{font-family:var(--f-display);font-weight:400;font-size:clamp(40px,5vw,62px);line-height:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips span{display:inline-block;padding:9px 14px;border:1px solid var(--line-strong);border-radius:30px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim);transition:all .3s}
+.chips input:checked + span{border-color:var(--coral);color:#fff;background:rgba(255,79,121,.1)}
+.chips input:focus-visible + span{outline:1px solid var(--coral);outline-offset:3px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--text-faint)}
+.field input,.field textarea{background:transparent;border:0;border-bottom:1px solid var(--line-strong);color:#fff;font:inherit;font-size:15px;padding:10px 0;outline:none;transition:border-color .3s;border-radius:0}
+.field input:focus,.field textarea:focus{border-color:var(--coral)}
+.field textarea{resize:vertical;min-height:90px}
+.form-msg{font-size:12px;color:var(--text-dim);min-height:1.2em}
+
+/* ==========================================================================
+   Responsive — tablet
+   ========================================================================== */
+@media (max-width:1180px){
+  .nav a{padding:0 14px;letter-spacing:.14em}
+  .nav a::after{left:14px;right:14px}
+  .prod-grid{grid-template-columns:minmax(210px,30%) minmax(0,1fr);grid-template-rows:auto;}
+  .prod-details{grid-column:1 / -1;display:none}
+  .prod-grid{align-content:center}
+  .prod-visuals{height:min(56vh,600px)}
+  .pd-inline{display:block!important}
+  .future-grid{grid-template-columns:minmax(240px,40%) minmax(260px,42%);}
+  .sci-grid{grid-template-columns:minmax(260px,36%) 1fr}
+}
+.pd-inline{display:none;margin-top:16px}
+.pd-inline > div{display:none}
+.pd-inline > div.is-active{display:block}
+.pd-inline h3{font-family:var(--f-display);font-weight:400;font-size:clamp(28px,3vw,42px);line-height:1}
+.pd-inline p{font-size:13px;color:var(--text-dim);margin-top:8px;line-height:1.6}
+.pd-inline p b{font-weight:400;color:#fff}
+
+@media (max-width:1024px){
+  .nav{display:none}
+  .menu-btn{display:block}
+  .header{grid-template-columns:1fr auto}
+  .hero-main{max-width:70vw}
+  .col-left{width:min(52vw,560px)}
+  .col-right{width:min(48vw,520px)}
+  .mask-wrap{width:min(56vw,700px)}
+  .closing-text{max-width:62vw}
+  .sys-list{grid-template-columns:1fr}
+}
+
+/* ==========================================================================
+   Responsive — mobile (simplified, flowing layout)
+   ========================================================================== */
+@media (max-width:760px){
+  :root{--header:62px;--pad:20px}
+  body{font-size:14px}
+  .grid .v:nth-child(2),.grid .v:nth-child(4){display:none}
+  .progress{right:8px;gap:8px}
+  .progress .lbl,.progress .total{display:none}
+  .progress .track{height:28px}
+  .contact-btn{padding:8px 12px;letter-spacing:.18em}
+  .brand span{font-size:18px}
+
+  .stage{height:auto!important}
+  .sticky{position:relative;height:auto;min-height:100svh;overflow:visible}
+  .frame{position:relative;inset:auto;padding:0 var(--pad)}
+  .col-left,.col-right,.mask-wrap{position:relative;left:auto;right:auto;top:auto;transform:none;width:100%}
+
+  /* panels sit below the product, on a dark card so text never covers the model */
+  .panel{padding-top:58svh;padding-bottom:12vh}
+  .panel .card{position:relative;padding:64px var(--pad) 34px;margin:0 calc(var(--pad) * -1);
+    background:linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,.92) 52px,rgba(0,0,0,.95));}
+  .panel.plain{padding-top:calc(var(--header) + 24px)}
+  .panel.plain .card{background:rgba(0,0,0,.6);padding:24px var(--pad) 30px}
+
+  #hero .sticky{min-height:100svh}
+  #hero .frame{position:relative;inset:auto;min-height:100svh;padding:calc(var(--header) + 14px) var(--pad) 28px;display:flex;flex-direction:column}
+  .hero-top{flex-direction:column;gap:8px}
+  .hero-coord{display:none}
+  .hero-top{order:1;margin-top:auto}
+  .hero-main{order:2;max-width:100%;margin-top:10px;padding-top:0}
+  .hero-bottom{order:3}
+  .hero-meta{font-size:10px;letter-spacing:.26em}
+  .finish-note{display:none}
+  .hero-word{font-size:clamp(60px,20vw,110px)}
+  .hero-sub{letter-spacing:.36em;font-size:11px;gap:12px}
+  .hero-sub .rule{width:28px}
+  .hero-bottom{flex-direction:column;align-items:flex-start;gap:16px;margin-top:16px}
+  .hero-statement{font-size:18px}
+  .scroll-ind{display:none}
+  .finish{align-items:flex-start}
+  .finish-note{text-align:left}
+
+  .ch-num{display:none}
+  .pillars{flex-wrap:wrap;gap:14px 22px}
+  .bio-b{position:relative;inset:auto;opacity:1;transform:none;pointer-events:auto;margin-top:30px}
+  #biology.phase-b .bio-a{opacity:1;transform:none;pointer-events:auto}
+  .organism{grid-template-columns:72px 1fr}
+  .organism img{width:72px;height:96px}
+
+  .sci-grid,.prod-grid,.future-grid{position:relative;inset:auto;display:block;padding:0}
+  .diagram-wrap{margin-top:26px;margin-left:-8px;margin-right:-8px}
+  .diagram{max-height:none}
+  .sci-text .iface{margin-top:22px}
+
+  .prod-intro{margin-bottom:20px}
+  .prod-tabs{display:flex;overflow-x:auto;gap:6px;border:0;margin-top:18px!important;scrollbar-width:none}
+  .prod-tabs::-webkit-scrollbar{display:none}
+  .prod-tabs li{flex:0 0 auto}
+  .prod-tabs button{grid-template-columns:auto auto;padding:9px 14px;border:1px solid var(--line-strong);border-radius:30px;font-size:10px;letter-spacing:.14em}
+  .prod-tabs button .bar{display:none}
+  .prod-tabs button.is-active{padding-left:14px;border-color:var(--coral)}
+  .prod-visuals{height:auto;aspect-ratio:4/5}
+  .pv-thumbs{gap:4px}
+  .prod-nav{justify-content:space-between}
+
+  .future-grid > * + *{margin-top:30px}
+  .closing-word{display:none}
+  .closing-text{max-width:100%}
+  .closing-line{font-size:clamp(38px,11vw,60px)}
+  .footer{position:relative;margin-top:50px;padding-bottom:20px;border-top:1px solid var(--line)}
+  #closing .frame{display:block}
+  .cta-row .btn{flex:1;justify-content:center}
+}
+
+/* ==========================================================================
+   Reduced motion
+   ========================================================================== */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important}
+  .grid .dot{display:none}
+  .split .ch{transform:none}
+  .rv{opacity:1;transform:none}
+}
+</style>
+</head>
+
+<body>
+<noscript><div style="position:fixed;inset:0;z-index:999;background:#000;color:#fff;display:grid;place-items:center;font-family:sans-serif;padding:30px;text-align:center">AERIVA requires JavaScript for its interactive experience.</div></noscript>
+
+<!-- Loader -->
+<div class="loader" id="loader" aria-hidden="true">
+  <img data-asset="logo" alt="">
+  <div class="word">AERIVA</div>
+  <div class="bar"><i id="loaderBar"></i></div>
+  <div class="msg" id="loaderMsg">Initialising living system</div>
+</div>
+
+<!-- WebGL canvas + no-WebGL fallback -->
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="fallback-stage" aria-hidden="true"><img data-asset="hero" alt=""></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<!-- Grid system -->
+<div class="grid" id="grid" aria-hidden="true">
+  <div class="v"></div><div class="v"></div><div class="v"></div><div class="v"></div><div class="v"></div>
+  <div class="h"></div>
+</div>
+
+<!-- Custom cursor -->
+<div class="cursor cursor-out" id="curOut" aria-hidden="true"></div>
+<div class="cursor cursor-in" id="curIn" aria-hidden="true"></div>
+
+<!-- Header -->
+<header class="header" id="header">
+  <a href="#hero" class="brand" data-goto="hero" aria-label="AERIVA — back to top">
+    <img data-asset="logo" alt="">
+    <span>AERIVA</span>
+  </a>
+  <nav class="nav" aria-label="Chapters">
+    <a href="#architecture" data-goto="architecture" data-chapter-link="1"><span class="n">01</span>Architecture</a>
+    <a href="#biology" data-goto="biology" data-chapter-link="2"><span class="n">02</span>Biology</a>
+    <a href="#products" data-goto="products" data-chapter-link="3"><span class="n">03</span>Products</a>
+    <a href="#future" data-goto="future" data-chapter-link="4"><span class="n">04</span>Future</a>
+  </nav>
+  <div class="header-right">
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mobileMenu">Menu</button>
+    <button class="contact-btn" data-contact><i></i>Contact</button>
+  </div>
+</header>
+
+<div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+  <a href="#architecture" data-goto="architecture"><small>01</small>Architecture</a>
+  <a href="#biology" data-goto="biology"><small>02</small>Biology</a>
+  <a href="#products" data-goto="products"><small>03</small>Products</a>
+  <a href="#future" data-goto="future"><small>04</small>Future</a>
+</div>
+
+<!-- Story progress -->
+<div class="progress" id="progress" aria-label="Story progress">
+  <button data-goto="architecture" data-stage="1" aria-label="Chapter 01 — Architecture"><span class="lbl">01</span><span class="track"><span class="fill"></span></span></button>
+  <button data-goto="biology" data-stage="2" aria-label="Chapter 02 — Biology"><span class="lbl">02</span><span class="track"><span class="fill"></span></span></button>
+  <button data-goto="products" data-stage="3" aria-label="Chapter 03 — Products"><span class="lbl">03</span><span class="track"><span class="fill"></span></span></button>
+  <button data-goto="future" data-stage="4" aria-label="Chapter 04 — Future"><span class="lbl">04</span><span class="track"><span class="fill"></span></span></button>
+</div>
+
+<main id="main">
+
+  <!-- ================================================================ HERO -->
+  <section class="stage" id="hero" style="--h:110vh" data-chapter="0">
+    <div class="sticky">
+      <div class="frame">
+        <div class="hero-top">
+          <div class="hero-meta rv" style="--d:.2s">ARCHITECTURE<span>/</span>BIOLOGY<span>/</span>TECHNOLOGY</div>
+          <div class="hero-coord rv" style="--d:.4s">AERIVA COLUMN<br>REAL-TIME STUDY · 360°</div>
+        </div>
+        <div class="hero-main">
+          <h1 class="hero-word split" aria-label="AERIVA"><span class="ln">AERIVA</span></h1>
+          <div class="hero-sub rv" style="--d:.7s"><span class="rule"></span>BUILDING LIVING SYSTEMS</div>
+        </div>
+        <div class="hero-bottom">
+          <p class="hero-statement lead rv" style="--d:.9s">Where living systems become part of the built environment.</p>
+          <div class="scroll-ind rv" style="--d:1.1s"><span class="line"></span>Scroll</div>
+          <div class="finish rv" style="--d:1.2s">
+            <span class="finish-label">Finish study</span>
+            <div class="finish-opts" role="group" aria-label="Column finish">
+              <button data-finish="silver" class="is-active"><i></i>Graphite Silver</button>
+              <button data-finish="pearl"><i></i>Pearl &amp; Brass</button>
+            </div>
+            <span class="finish-note" id="modelNote">Real-time model interpreted from AERIVA concept renders.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ CHAPTER 01 -->
+  <section class="stage" id="architecture" style="--h:140vh" data-chapter="1">
+    <div class="sticky panel">
+      <div class="frame">
+        <div class="col-left card">
+          <div class="eyebrow rv"><b>01</b><span class="rule"></span>The Living Architecture</div>
+          <h2 class="h-display h-l split" aria-label="Beyond the Built."><span class="ln">Beyond</span><span class="ln">the Built.</span></h2>
+          <p class="lead rv" style="--d:.35s">What if architecture could do more than occupy space? What if it could host living systems?</p>
+          <p class="body rv" style="--d:.5s">AERIVA explores the intersection of architecture and biotechnology, integrating controlled microalgae cultivation into designed structures.</p>
+          <p class="body rv" style="--d:.6s">The result is a new architectural language in which biological processes become visible, monitored and meaningful.</p>
+          <div class="pillars rv" style="--d:.75s">
+            <div><b>A</b>Architecture is the form</div>
+            <div><b>B</b>Biology is the engine</div>
+            <div><b>T</b>Technology connects them</div>
+          </div>
+        </div>
+        <div class="ch-num" aria-hidden="true">01</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ EDITORIAL MASK -->
+  <section class="stage" id="field" style="--h:120vh" data-chapter="1">
+    <div class="sticky panel">
+      <div class="frame">
+        <div class="mask-wrap card">
+          <div class="mask-index rv">FIELD STUDY · 01 / 01</div>
+          <figure>
+            <div class="mask" id="mask">
+              <img data-asset="editorial" alt="Concept visualisation: three AERIVA Columns placed along the paths of a brutalist institutional campus, photographed in black and white with the algae chambers glowing green.">
+              <div class="mask-missing">Editorial image unavailable — supply ASSETS.editorial</div>
+            </div>
+            <figcaption class="mask-cap"><span>AERIVA Column · Institutional campus</span><span>Concept visualisation</span></figcaption>
+          </figure>
+          <p class="mask-quote edit rv" style="--d:.2s">Biology, made legible in the language of architecture.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ CHAPTER 02 -->
+  <section class="stage" id="biology" style="--h:180vh" data-chapter="2">
+    <div class="sticky panel">
+      <div class="frame">
+        <div class="col-right card">
+          <div class="bio-phase bio-a">
+            <div class="eyebrow rv"><b>02</b><span class="rule"></span>The Biological Engine</div>
+            <h2 class="h-display h-l split" aria-label="Powered by Life." style="margin-top:22px"><span class="ln">Powered</span><span class="ln">by Life.</span></h2>
+            <p class="lead rv" style="--d:.35s;margin-top:22px">An engineered environment for microscopic life.</p>
+            <p class="body rv" style="--d:.5s;margin-top:18px">At the centre of AERIVA is the photobioreactor: a controlled environment designed to support microalgae cultivation. Its proposed architecture integrates:</p>
+            <ul class="sys-list rv" style="--d:.65s;margin-top:18px">
+              <li><b>01</b>Transparent cultivation chambers</li>
+              <li><b>02</b>Controlled circulation</li>
+              <li><b>03</b>Aeration and gas exchange</li>
+              <li><b>04</b>Temperature monitoring</li>
+              <li><b>05</b>pH monitoring</li>
+              <li><b>06</b>Light monitoring</li>
+              <li><b>07</b>Digital system oversight</li>
+              <li><b>—</b><span style="color:var(--text-faint)">Proposed, not yet built</span></li>
+            </ul>
+          </div>
+          <div class="bio-phase bio-b">
+            <div class="eyebrow"><b>02</b><span class="rule"></span>Candidate organism</div>
+            <div class="organism" style="margin-top:22px">
+              <img data-asset="scientific0" alt="Close-up render of the AERIVA cultivation chamber with suspended green algae.">
+              <div>
+                <h4>Chlorella vulgaris</h4>
+                <p>A single-celled green microalga, considered as a candidate organism for AERIVA's initial pilot cultivation. Its suitability is a research question, not a conclusion.</p>
+              </div>
+            </div>
+            <p class="body" style="margin-top:22px">Like plants, microalgae photosynthesise: using light energy, they take in carbon dioxide and water and build sugars for growth, releasing oxygen as a by-product. AERIVA's chamber is designed to give that process the light, circulation and conditions it needs — and to make it visible.</p>
+            <div class="equation" style="margin-top:20px" aria-label="Simplified photosynthesis: carbon dioxide plus water, with light energy, produce glucose and oxygen.">
+              <span class="t">6CO₂<small>Carbon dioxide</small></span><span class="op">+</span>
+              <span class="t">6H₂O<small>Water</small></span><span class="op">+</span>
+              <span class="t light">Light<small>Energy</small></span>
+              <span class="arrow">→</span>
+              <span class="t">C₆H₁₂O₆<small>Glucose</small></span><span class="op">+</span>
+              <span class="t o2">6O₂<small>Oxygen</small></span>
+            </div>
+            <p class="note" style="margin-top:16px"><b>Research status —</b> AERIVA has not published measured carbon capture, oxygen output or biomass productivity. Any such performance will be reported only after controlled pilot validation.</p>
+          </div>
+        </div>
+        <div class="ch-num" aria-hidden="true" style="left:auto;right:0">02</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ SCIENCE -->
+  <section class="stage" id="science" style="--h:150vh" data-chapter="2">
+    <div class="sticky panel plain">
+      <div class="frame">
+        <div class="sci-grid card">
+          <div class="sci-text">
+            <div class="eyebrow rv"><b>02.2</b><span class="rule"></span>System architecture</div>
+            <h2 class="h-display h-m split" aria-label="The System, Made Legible."><span class="ln">The System,</span><span class="ln">Made Legible.</span></h2>
+            <p class="body rv" style="--d:.3s">A simplified view of the proposed photobioreactor: light enters the chamber, air and CO₂ are supplied from below, nutrient medium sustains the culture, circulation keeps it moving, and a sensor layer reports to a digital monitoring interface.</p>
+            <div class="legend rv" style="--d:.45s">
+              <span class="tag"><i></i>Biological flow</span>
+              <span class="tag coral"><i></i>Sensor signal</span>
+              <span class="tag dim"><i></i>Proposed — not yet installed or tested</span>
+            </div>
+            <div class="iface rv" style="--d:.6s" aria-label="Conceptual monitoring interface, illustrative only">
+              <div class="iface-head"><span>Monitoring interface</span><span class="tag coral" style="padding:4px 9px"><i></i>Conceptual</span></div>
+              <div class="iface-row"><span>Temperature</span><svg viewBox="0 0 92 22"><path d="M0 14 C12 12 20 15 30 13 S52 10 62 12 80 14 92 11"/></svg><em>NO DATA</em></div>
+              <div class="iface-row"><span>pH</span><svg viewBox="0 0 92 22"><path d="M0 11 C14 10 22 12 34 11 S56 9 68 11 82 12 92 10"/></svg><em>NO DATA</em></div>
+              <div class="iface-row"><span>Light intensity</span><svg viewBox="0 0 92 22"><path d="M0 18 C10 18 16 6 30 5 S50 6 60 6 76 18 92 18"/></svg><em>NO DATA</em></div>
+              <div class="iface-row"><span>Water level</span><svg viewBox="0 0 92 22"><path d="M0 8 H34 C40 8 42 9 48 9 H92"/></svg><em>NO DATA</em></div>
+              <div class="iface-row"><span>Optical density trend</span><svg viewBox="0 0 92 22"><path d="M0 19 C20 18 34 16 48 12 S74 5 92 4"/></svg><em>NO DATA</em></div>
+            </div>
+            <p class="note rv" style="--d:.7s">Sparklines are illustrative shapes only. No live data, no laboratory results — the interface awaits pilot instrumentation.</p>
+          </div>
+
+          <div class="diagram-wrap rv" style="--d:.2s">
+            <svg class="diagram" viewBox="0 0 780 540" role="img" aria-labelledby="diagTitle diagDesc">
+              <title id="diagTitle">Simplified AERIVA photobioreactor diagram (proposed)</title>
+              <desc id="diagDesc">A cultivation chamber holding microalgae receives light from above, air and CO2 from below and nutrient medium from a reservoir. A pump circulates the culture. Sensors for water level, temperature, pH, light and optical density connect to a conceptual digital monitoring interface.</desc>
+              <defs>
+                <linearGradient id="chG" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#7dff4f" stop-opacity=".55"/>
+                  <stop offset=".5" stop-color="#2f9e1a" stop-opacity=".55"/>
+                  <stop offset="1" stop-color="#1F5014" stop-opacity=".75"/>
+                </linearGradient>
+                <linearGradient id="medG" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#9fe0c8" stop-opacity=".22"/>
+                  <stop offset="1" stop-color="#1F5014" stop-opacity=".35"/>
+                </linearGradient>
+                <path id="sigLux" d="M462 150 C520 150 540 182 590 182"/>
+                <path id="sigOd" d="M469 250 H590"/>
+                <path id="sigBus" d="M311 150 H285 V520 H740 V290"/>
+              </defs>
+
+              <!-- light input -->
+              <text x="390" y="18" text-anchor="middle" class="lbl-strong">Light input</text>
+              <rect x="300" y="28" width="180" height="12" rx="6" class="stroke" style="stroke:#ffe9b0;stroke-opacity:.7"/>
+              <g>
+                <line class="ray" x1="320" y1="46" x2="338" y2="104"/>
+                <line class="ray" x1="355" y1="46" x2="362" y2="104"/>
+                <line class="ray" x1="390" y1="46" x2="390" y2="104"/>
+                <line class="ray" x1="425" y1="46" x2="418" y2="104"/>
+                <line class="ray" x1="460" y1="46" x2="442" y2="104"/>
+              </g>
+
+              <!-- nutrient medium -->
+              <text x="105" y="288" text-anchor="middle">Nutrient medium</text>
+              <rect x="40" y="300" width="130" height="110" rx="10" class="stroke draw" pathLength="1"/>
+              <rect x="41" y="342" width="128" height="67" rx="8" fill="url(#medG)"/>
+              <path class="pipe" d="M170 380 H262 C292 380 300 392 324 392"/>
+              <path class="flow slow" d="M170 380 H262 C292 380 300 392 324 392"/>
+
+              <!-- air / CO2 -->
+              <circle cx="105" cy="480" r="22" class="stroke"/>
+              <text x="105" y="484" text-anchor="middle" style="font-size:9px">CO₂</text>
+              <text x="105" y="522" text-anchor="middle">Air / CO₂ supply</text>
+              <path class="pipe" d="M127 480 H390 V412"/>
+              <path class="flow air" d="M127 480 H390 V412"/>
+
+              <!-- chamber -->
+              <rect x="320" y="110" width="140" height="300" rx="70" fill="url(#chG)"/>
+              <rect x="320" y="110" width="140" height="300" rx="70" class="stroke draw" pathLength="1" style="stroke:rgba(255,255,255,.7)"/>
+              <path d="M360 380 C420 350 420 320 360 290 C300 260 470 240 410 200 C370 170 400 150 410 140" fill="none" stroke="#a6ff7a" stroke-width="2.2" stroke-opacity=".8"/>
+              <path d="M420 380 C360 350 360 320 420 290 C480 260 310 240 370 200 C410 170 380 150 370 140" fill="none" stroke="#5fd63a" stroke-width="2.2" stroke-opacity=".7"/>
+              <g fill="#e8ffe0" fill-opacity=".8">
+                <circle cx="372" cy="400" r="2.2"><animate attributeName="cy" values="400;140" dur="5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" dur="5s" repeatCount="indefinite"/></circle>
+                <circle cx="392" cy="400" r="1.6"><animate attributeName="cy" values="400;140" dur="4.2s" begin="1.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" dur="4.2s" begin="1.2s" repeatCount="indefinite"/></circle>
+                <circle cx="408" cy="400" r="2"><animate attributeName="cy" values="400;140" dur="5.6s" begin="2.1s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" dur="5.6s" begin="2.1s" repeatCount="indefinite"/></circle>
+                <circle cx="384" cy="400" r="1.4"><animate attributeName="cy" values="400;140" dur="3.8s" begin="3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" dur="3.8s" begin="3s" repeatCount="indefinite"/></circle>
+              </g>
+              <text x="474" y="100" class="lbl-strong">Cultivation chamber</text>
+              <text x="474" y="116" style="font-size:9px;text-transform:none;letter-spacing:.08em;font-style:italic">Chlorella vulgaris (candidate)</text>
+
+              <!-- circulation -->
+              <path class="pipe" d="M432 398 C468 440 500 440 534 440"/>
+              <path class="flow" d="M432 398 C468 440 500 440 534 440"/>
+              <path class="pipe" d="M586 440 C640 440 640 320 560 320 H461"/>
+              <path class="flow" d="M586 440 C640 440 640 320 560 320 H461"/>
+              <circle cx="560" cy="440" r="26" class="stroke" style="fill:#000"/>
+              <g transform="translate(560 440)">
+                <g>
+                  <path d="M0 -15 L0 15 M-15 0 L15 0 M-10 -10 L10 10 M10 -10 L-10 10" stroke="rgba(255,255,255,.55)" stroke-width="1"/>
+                  <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="6s" repeatCount="indefinite"/>
+                </g>
+              </g>
+              <text x="560" y="494" text-anchor="middle">Circulation</text>
+
+              <!-- sensors -->
+              <use href="#sigBus" class="sig"/>
+              <path class="sig" d="M311 210 H285 M311 270 H285"/>
+              <use href="#sigLux" class="sig"/>
+              <use href="#sigOd" class="sig"/>
+              <circle class="sensor" cx="327" cy="150" r="7"/>
+              <circle class="sensor" cx="320" cy="210" r="7"/>
+              <circle class="sensor" cx="320" cy="270" r="7"/>
+              <circle class="sensor" cx="453" cy="150" r="7"/>
+              <circle class="sensor" cx="460" cy="250" r="7"/>
+              <text x="276" y="146" text-anchor="end">Level</text>
+              <text x="276" y="206" text-anchor="end">Temp.</text>
+              <text x="276" y="266" text-anchor="end" style="text-transform:none">pH</text>
+              <text x="476" y="140">Light</text>
+              <text x="480" y="242">OD / Turbidity</text>
+              <circle class="packet" r="2.6"><animateMotion dur="3.2s" repeatCount="indefinite"><mpath href="#sigLux"/></animateMotion></circle>
+              <circle class="packet" r="2.6"><animateMotion dur="2.6s" begin=".8s" repeatCount="indefinite"><mpath href="#sigOd"/></animateMotion></circle>
+              <circle class="packet" r="2.6"><animateMotion dur="7s" repeatCount="indefinite"><mpath href="#sigBus"/></animateMotion></circle>
+
+              <!-- monitoring interface -->
+              <rect x="590" y="150" width="170" height="140" rx="4" class="stroke draw" pathLength="1" style="fill:rgba(0,0,0,.6)"/>
+              <text x="602" y="172" class="lbl-strong" style="font-size:9.5px">Digital monitoring</text>
+              <text x="602" y="186" class="lbl-coral" style="font-size:8.5px">Conceptual interface</text>
+              <path d="M602 220 C630 214 650 222 680 216 S730 208 748 212" fill="none" stroke="rgba(107,224,74,.6)" stroke-dasharray="2 3"/>
+              <path d="M602 246 C628 244 650 236 680 240 S726 248 748 242" fill="none" stroke="rgba(255,255,255,.35)" stroke-dasharray="2 3"/>
+              <path d="M602 272 C640 270 670 262 700 256 S736 250 748 248" fill="none" stroke="rgba(255,79,121,.55)" stroke-dasharray="2 3"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ CHAPTER 03 -->
+  <section class="stage" id="products" style="--h:260vh" data-chapter="3">
+    <div class="sticky panel plain">
+      <div class="frame">
+        <div class="prod-grid card">
+          <div class="prod-intro">
+            <div class="eyebrow rv"><b>03</b><span class="rule"></span>Four forms. One system.</div>
+            <h2 class="h-display h-m split" aria-label="Designed to Belong."><span class="ln">Designed</span><span class="ln">to Belong.</span></h2>
+            <p class="lead rv" style="--d:.3s">One biological foundation. Four architectural expressions.</p>
+            <ul class="prod-tabs rv" style="--d:.45s" role="tablist" aria-label="AERIVA products">
+              <li><button role="tab" data-prod="0" aria-selected="true"><span class="n">01</span><span>Desk</span><span class="bar"></span></button></li>
+              <li><button role="tab" data-prod="1" aria-selected="false"><span class="n">02</span><span>Column</span><span class="bar"></span></button></li>
+              <li><button role="tab" data-prod="2" aria-selected="false"><span class="n">03</span><span>Tree</span><span class="bar"></span></button></li>
+              <li><button role="tab" data-prod="3" aria-selected="false"><span class="n">04</span><span>Arch</span><span class="bar"></span></button></li>
+            </ul>
+            <div class="pd-inline" id="pdInline">
+              <div data-pd="0"><h3>AERIVA Desk</h3><p>A compact tabletop cultivation system designed for workspaces, studios, reception counters and educational environments.</p></div>
+              <div data-pd="1"><h3>AERIVA Column</h3><p>A vertical architectural installation designed for hotels, corporate interiors and institutional spaces.</p></div>
+              <div data-pd="2"><h3>AERIVA Tree</h3><p>A larger biomimetic architectural installation envisioned for campuses, public environments and institutional spaces.</p></div>
+              <div data-pd="3"><h3>AERIVA Arch</h3><p>An architectural entrance structure integrating biological cultivation into a gateway experience.</p></div>
+            </div>
+            <div class="prod-nav rv" style="--d:.55s">
+              <button data-prod-step="-1" aria-label="Previous product"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M9 2 4 7l5 5" fill="none" stroke="#fff"/></svg></button>
+              <span class="count"><b id="prodCount">01</b> / 04</span>
+              <button data-prod-step="1" aria-label="Next product"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M5 2l5 5-5 5" fill="none" stroke="#fff"/></svg></button>
+            </div>
+          </div>
+
+          <div class="prod-visuals rv" style="--d:.25s">
+            <!-- DESK -->
+            <div class="pv is-active" data-pv="0">
+              <div class="pv-media" data-product-media="desk">
+                <span class="pv-badge tag dim"><i></i>Concept schematic · render pending</span>
+                <svg class="sch" viewBox="0 0 400 480" aria-label="Concept schematic of the AERIVA Desk: a compact cultivation unit on a tabletop">
+                  <defs><linearGradient id="gDesk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dff4f" stop-opacity=".7"/><stop offset="1" stop-color="#1F5014" stop-opacity=".9"/></linearGradient></defs>
+                  <path class="s thin" pathLength="1" d="M30 400 H370 M60 400 V470 M340 400 V470"/>
+                  <path class="s" pathLength="1" d="M158 390 C148 340 146 292 156 254 L168 232 C170 220 166 212 146 204 L254 204 C234 212 230 220 232 232 L244 254 C254 292 252 340 242 390 Z"/>
+                  <ellipse class="s" pathLength="1" cx="200" cy="202" rx="62" ry="9"/>
+                  <path class="s thin" pathLength="1" d="M170 222 H230 M168 228 H232"/>
+                  <ellipse class="g" cx="200" cy="314" rx="25" ry="54" fill="url(#gDesk)"/>
+                  <ellipse class="s" pathLength="1" cx="200" cy="314" rx="27" ry="56"/>
+                  <path class="fl" d="M192 362 C214 346 186 330 208 314 C226 300 188 286 206 268"/>
+                  <rect class="s" pathLength="1" x="154" y="388" width="92" height="10" rx="2"/>
+                  <text x="200" y="440" text-anchor="middle">Tabletop scale · indicative</text>
+                </svg>
+              </div>
+            </div>
+            <!-- COLUMN -->
+            <div class="pv" data-pv="1">
+              <div class="pv-media" data-product-media="column">
+                <span class="pv-badge tag"><i></i>AERIVA concept render</span>
+                <img class="main" id="colMain" data-asset="column" alt="AERIVA Column concept render: a silver column with a glowing green algae chamber in a dark parking structure.">
+              </div>
+              <div class="pv-thumbs" id="colThumbs" aria-label="Column render gallery"></div>
+            </div>
+            <!-- TREE -->
+            <div class="pv" data-pv="2">
+              <div class="pv-media" data-product-media="tree">
+                <span class="pv-badge tag dim"><i></i>Concept schematic · render pending</span>
+                <svg class="sch" viewBox="0 0 400 480" aria-label="Concept schematic of the AERIVA Tree: a branching structure carrying cultivation chambers and canopy discs">
+                  <defs><linearGradient id="gTree" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dff4f" stop-opacity=".7"/><stop offset="1" stop-color="#1F5014" stop-opacity=".9"/></linearGradient></defs>
+                  <path class="s thin" pathLength="1" d="M40 470 H360"/>
+                  <path class="s" pathLength="1" d="M176 470 C170 400 172 320 184 252 L216 252 C228 320 230 400 224 470 Z"/>
+                  <ellipse class="g" cx="200" cy="372" rx="13" ry="70" fill="url(#gTree)"/>
+                  <ellipse class="s" pathLength="1" cx="200" cy="372" rx="15" ry="72"/>
+                  <path class="s" pathLength="1" d="M192 252 C186 200 150 172 112 146 M200 252 C200 200 200 150 200 106 M208 252 C214 200 250 172 290 138 M196 214 C180 196 166 190 150 184 M204 214 C220 196 236 188 252 180"/>
+                  <ellipse class="s" pathLength="1" cx="108" cy="140" rx="44" ry="7"/>
+                  <ellipse class="s" pathLength="1" cx="200" cy="100" rx="52" ry="8"/>
+                  <ellipse class="s" pathLength="1" cx="294" cy="132" rx="46" ry="7"/>
+                  <ellipse class="s thin" pathLength="1" cx="146" cy="180" rx="28" ry="5"/>
+                  <ellipse class="s thin" pathLength="1" cx="256" cy="176" rx="30" ry="5"/>
+                  <rect class="g" x="134" y="150" width="10" height="26" rx="5" fill="url(#gTree)" transform="rotate(-50 139 163)"/>
+                  <rect class="g" x="195" y="130" width="10" height="30" rx="5" fill="url(#gTree)"/>
+                  <rect class="g" x="256" y="150" width="10" height="26" rx="5" fill="url(#gTree)" transform="rotate(48 261 163)"/>
+                  <path class="fl" d="M200 440 V260 C200 220 200 170 200 112"/>
+                  <path class="fl" d="M196 250 C186 200 150 172 114 148"/>
+                  <path class="fl" d="M204 250 C214 200 250 172 288 140"/>
+                  <text x="200" y="40" text-anchor="middle">Biomimetic installation · indicative</text>
+                </svg>
+              </div>
+            </div>
+            <!-- ARCH -->
+            <div class="pv" data-pv="3">
+              <div class="pv-media" data-product-media="arch">
+                <span class="pv-badge tag dim"><i></i>Concept schematic · render pending</span>
+                <svg class="sch" viewBox="0 0 400 480" aria-label="Concept schematic of the AERIVA Arch: two cultivation pillars joined by an arched span">
+                  <defs><linearGradient id="gArch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dff4f" stop-opacity=".7"/><stop offset="1" stop-color="#1F5014" stop-opacity=".9"/></linearGradient></defs>
+                  <path class="s thin" pathLength="1" d="M20 470 H380"/>
+                  <path class="s" pathLength="1" d="M70 470 V214 C70 64 330 64 330 214 V470 M140 470 V214 C140 126 260 126 260 214 V470"/>
+                  <path class="s thin" pathLength="1" d="M70 214 H140 M260 214 H330"/>
+                  <ellipse class="g" cx="105" cy="350" rx="15" ry="82" fill="url(#gArch)"/>
+                  <ellipse class="g" cx="295" cy="350" rx="15" ry="82" fill="url(#gArch)"/>
+                  <ellipse class="s" pathLength="1" cx="105" cy="350" rx="17" ry="84"/>
+                  <ellipse class="s" pathLength="1" cx="295" cy="350" rx="17" ry="84"/>
+                  <path class="fl" d="M105 268 V214 C105 96 295 96 295 214 V268"/>
+                  <path class="s thin" pathLength="1" d="M92 230 C92 112 308 112 308 230"/>
+                  <text x="200" y="40" text-anchor="middle">Gateway structure · indicative</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="prod-details">
+            <article class="pd is-active" data-pd="0">
+              <div class="idx">01 / 04 — TABLETOP</div>
+              <h3><small>AERIVA</small>Desk</h3>
+              <p class="body">A compact tabletop cultivation system designed for workspaces, studios, reception counters and educational environments.</p>
+              <dl>
+                <div><dt>Intended application</dt><dd>Workspaces · studios · reception counters · educational environments</dd></div>
+                <div><dt>Key design feature</dt><dd>A small-footprint chamber that brings a visible, living biological process to eye level.</dd></div>
+                <div><dt>Status</dt><dd>Concept in design development — no final dimensions</dd></div>
+              </dl>
+            </article>
+            <article class="pd" data-pd="1">
+              <div class="idx">02 / 04 — VERTICAL INSTALLATION</div>
+              <h3><small>AERIVA</small>Column</h3>
+              <p class="body">A vertical architectural installation designed for hotels, corporate interiors and institutional spaces.</p>
+              <dl>
+                <div><dt>Intended application</dt><dd>Hotels · corporate interiors · institutional spaces</dd></div>
+                <div><dt>Key design feature</dt><dd>A tall transparent cultivation chamber framed by a sculpted shell, crowned by a flared, vented collar and a dark panelled top disc.</dd></div>
+                <div><dt>Status</dt><dd>Concept visualised in renders — not construction-ready</dd></div>
+              </dl>
+            </article>
+            <article class="pd" data-pd="2">
+              <div class="idx">03 / 04 — BIOMIMETIC</div>
+              <h3><small>AERIVA</small>Tree</h3>
+              <p class="body">A larger biomimetic architectural installation envisioned for campuses, public environments and institutional spaces.</p>
+              <dl>
+                <div><dt>Intended application</dt><dd>Campuses · public environments · institutional spaces</dd></div>
+                <div><dt>Key design feature</dt><dd>A branching form that distributes cultivation through a tree-like structure.</dd></div>
+                <div><dt>Status</dt><dd>Early concept — form under exploration</dd></div>
+              </dl>
+            </article>
+            <article class="pd" data-pd="3">
+              <div class="idx">04 / 04 — THRESHOLD</div>
+              <h3><small>AERIVA</small>Arch</h3>
+              <p class="body">An architectural entrance structure integrating biological cultivation into a gateway experience.</p>
+              <dl>
+                <div><dt>Intended application</dt><dd>Entrances · gateways · thresholds</dd></div>
+                <div><dt>Key design feature</dt><dd>Cultivation set within the pillars and span, so visitors pass through a living system.</dd></div>
+                <div><dt>Status</dt><dd>Early concept — form under exploration</dd></div>
+              </dl>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ CHAPTER 04 -->
+  <section class="stage" id="future" style="--h:150vh" data-chapter="4">
+    <div class="sticky panel">
+      <div class="frame">
+        <div class="future-grid card">
+          <div class="future-text">
+            <div class="eyebrow rv"><b>04</b><span class="rule"></span>The Future is Alive</div>
+            <h2 class="h-display h-l split" aria-label="Building Living Systems."><span class="ln">Building</span><span class="ln">Living</span><span class="ln">Systems.</span></h2>
+            <p class="lead rv" style="--d:.35s">An architectural vision moving towards scientific validation and real-world application.</p>
+            <p class="body rv" style="--d:.5s">AERIVA is being developed through a staged process connecting research, design, prototyping and commercial exploration.</p>
+          </div>
+          <ol class="path rv" id="path" style="--d:.3s" aria-label="Development pathway">
+            <span class="rail" aria-hidden="true"></span>
+            <li class="now"><div class="top"><h4><span>01</span>Research</h4><span class="st">Current focus</span></div><p>Microalgae selection and scientific literature.</p></li>
+            <li><div class="top"><h4><span>02</span>Prototype</h4><span class="st">Next</span></div><p>Development of controlled cultivation modules.</p></li>
+            <li><div class="top"><h4><span>03</span>Validation</h4><span class="st">Planned</span></div><p>Monitoring growth, temperature, pH, energy use and operating stability.</p></li>
+            <li><div class="top"><h4><span>04</span>Integration</h4><span class="st">Planned</span></div><p>Exploring architectural applications and serviceability.</p></li>
+            <li><div class="top"><h4><span>05</span>Deployment</h4><span class="st">Future</span></div><p>Future institutional pilots and commercial applications.</p></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ CLOSING -->
+  <section class="stage" id="closing" style="--h:120vh" data-chapter="4">
+    <div class="sticky panel">
+      <div class="frame">
+        <div class="closing-word" aria-hidden="true">AERIVA</div>
+        <div class="closing-text card">
+          <div class="eyebrow rv"><b>AERIVA</b><span class="rule"></span>Building Living Systems</div>
+          <h2 class="closing-line h-display split" aria-label="Not simply architecture. A living system.">
+            <span class="ln">Not simply</span><span class="ln">architecture.</span>
+          </h2>
+          <p class="closing-line rv" style="--d:.6s;margin-top:6px"><span class="edit">A living system.</span></p>
+          <p class="body rv" style="--d:.8s">We are seeking research partners, pilot sites and collaborators across architecture, biotechnology and the built environment.</p>
+          <div class="cta-row rv" style="--d:.95s">
+            <button class="btn primary" data-contact>Collaborate <svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4" fill="none" stroke="currentColor"/></svg></button>
+            <button class="btn" data-goto="hero">Back to the beginning</button>
+          </div>
+        </div>
+        <footer class="footer">
+          <span>© <span id="year"></span> AERIVA — Building Living Systems</span>
+          <span>Early-stage research &amp; development concept · Visualisations are conceptual</span>
+        </footer>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Contact drawer -->
+<div class="drawer-bg" data-close-drawer></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="drawerTitle" role="dialog" aria-modal="true">
+  <div class="drawer-head">
+    <div class="eyebrow"><b>●</b>Contact / Collaborate</div>
+    <button class="close" data-close-drawer aria-label="Close contact panel"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2 2 12" stroke="#fff"/></svg></button>
+  </div>
+  <form class="drawer-body" id="contactForm" novalidate>
+    <h2 id="drawerTitle">Grow it<br><span class="edit" style="font-size:.8em">with us.</span></h2>
+    <p class="body">Tell us how you would like to be involved. Submitting opens your email client with the message prepared.</p>
+    <div class="field">
+      <label>Interest</label>
+      <div class="chips">
+        <label><input type="radio" name="interest" value="Research partnership" checked><span>Research</span></label>
+        <label><input type="radio" name="interest" value="Pilot site"><span>Pilot site</span></label>
+        <label><input type="radio" name="interest" value="Architecture & design"><span>Architecture</span></label>
+        <label><input type="radio" name="interest" value="Investment"><span>Investment</span></label>
+        <label><input type="radio" name="interest" value="Press"><span>Press</span></label>
+      </div>
+    </div>
+    <div class="field"><label for="fName">Name</label><input id="fName" name="name" autocomplete="name" required></div>
+    <div class="field"><label for="fOrg">Organisation</label><input id="fOrg" name="org" autocomplete="organization"></div>
+    <div class="field"><label for="fEmail">Email</label><input id="fEmail" name="email" type="email" autocomplete="email" required></div>
+    <div class="field"><label for="fMsg">Message</label><textarea id="fMsg" name="message" rows="4"></textarea></div>
+    <div class="form-msg" id="formMsg" role="status" aria-live="polite"></div>
+    <div><button class="btn primary" type="submit">Prepare email <svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4" fill="none" stroke="currentColor"/></svg></button></div>
+  </form>
+</aside>
+
+<script type="module">
+/* ==========================================================================
+   ASSET CONFIGURATION
+   Only paths to files actually supplied are filled in. Empty strings mean
+   "not supplied" — the site shows an honest fallback for each.
+   ========================================================================== */
+const ASSETS = {
+  logo: "assets/aeriva-mark.png",                // AERIVA "A" mark, cropped from the supplied logo (misspelled wordmark removed)
+  columnModel: "",                               // GLB of the AERIVA Column — NOT SUPPLIED (procedural model used instead)
+  column: "assets/column-garage.jpg",            // supplied render
+  columnGallery: [
+    "assets/column-garage.jpg",
+    "assets/column-pearl-front.jpg",
+    "assets/column-pearl-three-quarter.jpg",
+    "assets/column-pearl-side.jpg",
+    "assets/column-solar-top.jpg",
+    "assets/column-chamber-detail.jpg"
+  ],
+  desk: "",                                      // AERIVA Desk render — NOT SUPPLIED (schematic shown)
+  tree: "",                                      // AERIVA Tree render — NOT SUPPLIED (schematic shown)
+  arch: "",                                      // AERIVA Arch render — NOT SUPPLIED (schematic shown)
+  hero: "assets/column-pearl-front.jpg",         // used when WebGL is unavailable
+  editorial: "assets/campus-installation.jpg",   // editorial image mask
+  scientificImages: ["assets/column-chamber-detail.jpg"]
+};
+
+const CONFIG = {
+  contactEmail: "",          // set the AERIVA inbox here; left empty the email client opens without a recipient
+  particlesDesktop: 450,
+  particlesMobile: 160
+};
+
+/* ==========================================================================
+   Utilities & state
+   ========================================================================== */
+const $  = (s, c = document) => c.querySelector(s);
+const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = t => t * t * (3 - 2 * t);
+const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+const mqReduced = matchMedia('(prefers-reduced-motion: reduce)');
+const mqFine = matchMedia('(hover: hover) and (pointer: fine)');
+
+const state = {
+  vw: innerWidth, vh: innerHeight,
+  scrollY: scrollY, smoothY: scrollY, prevSmoothY: scrollY, maxScroll: 1,
+  velocity: 0,
+  mouse: { x: innerWidth / 2, y: innerHeight / 2, nx: 0, ny: 0, sx: 0, sy: 0 },
+  reduced: mqReduced.matches,
+  mobile: innerWidth <= 760,
+  tablet: innerWidth <= 1180,
+  product: 0,
+  drawerOpen: false
+};
+mqReduced.addEventListener?.('change', e => { state.reduced = e.matches; });
+
+const missingAssets = [];
+['columnModel', 'desk', 'tree', 'arch'].forEach(k => { if (!ASSETS[k]) missingAssets.push(k); });
+
+/* ==========================================================================
+   Asset binding (with graceful fallbacks)
+   ========================================================================== */
+function assetFor(key) {
+  if (key.startsWith('scientific')) return ASSETS.scientificImages[+key.replace('scientific', '')] || '';
+  return ASSETS[key] || '';
+}
+$$('img[data-asset]').forEach(img => {
+  const key = img.dataset.asset;
+  const src = assetFor(key);
+  const fail = () => {
+    img.style.display = 'none';
+    if (key === 'editorial') $('#mask').classList.add('is-missing');
+    if (key === 'column') useSchematicFallback('column');
+    if (!missingAssets.includes(key)) missingAssets.push(key);
+  };
+  if (!src) { fail(); return; }
+  img.addEventListener('error', fail, { once: true });
+  img.decoding = 'async';
+  img.src = src;
+});
+
+// Column gallery thumbnails
+(function buildGallery() {
+  const wrap = $('#colThumbs'), main = $('#colMain');
+  ASSETS.columnGallery.filter(Boolean).forEach((src, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', `Show Column render ${i + 1}`);
+    if (i === 0) b.classList.add('is-active');
+    const im = new Image(); im.src = src; im.alt = ''; im.loading = 'lazy';
+    im.addEventListener('error', () => b.remove(), { once: true });
+    b.appendChild(im);
+    b.addEventListener('click', () => {
+      $$('button', wrap).forEach(x => x.classList.remove('is-active'));
+      b.classList.add('is-active');
+      main.style.opacity = 0;
+      setTimeout(() => { main.src = src; main.style.display = ''; main.style.opacity = 1; }, 220);
+    });
+    wrap.appendChild(b);
+  });
+})();
+
+function useSchematicFallback(key) {
+  const media = $(`[data-product-media="${key}"]`);
+  if (!media || media.querySelector('svg.sch')) return;
+  const desk = $('[data-product-media="desk"] svg.sch');
+  const clone = desk.cloneNode(true);
+  clone.querySelector('text').textContent = 'Column render unavailable · schematic';
+  media.appendChild(clone);
+  const badge = media.querySelector('.pv-badge');
+  if (badge) { badge.className = 'pv-badge tag dim'; badge.innerHTML = '<i></i>Render missing — supply ASSETS.column'; }
+}
+
+$('#year').textContent = new Date().getFullYear();
+
+/* ==========================================================================
+   Split headings into characters
+   ========================================================================== */
+$$('.split').forEach(h => {
+  let i = 0;
+  $$('.ln', h).forEach(ln => {
+    const txt = ln.textContent;
+    ln.textContent = '';
+    ln.setAttribute('aria-hidden', 'true');
+    for (const c of txt) {
+      const s = document.createElement('span');
+      s.className = 'ch';
+      s.textContent = c === ' ' ? ' ' : c;
+      s.style.setProperty('--i', i++);
+      ln.appendChild(s);
+    }
+  });
+});
+
+/* ==========================================================================
+   Grid lines + drifting dots
+   ========================================================================== */
+const grid = $('#grid');
+function layoutGrid() {
+  const v = $$('.v', grid);
+  const pad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pad')) || 40;
+  const padPx = state.mobile ? 20 : Math.min(72, Math.max(20, state.vw * 0.042));
+  const w = state.vw - padPx * 2;
+  v.forEach((el, i) => { el.style.left = (padPx + (w * i) / 4) + 'px'; });
+  $$('.dot', grid).forEach(d => d.remove());
+  const n = state.mobile ? 3 : 7;
+  for (let k = 0; k < n; k++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (k === 2 ? ' c' : '');
+    const col = k % 5;
+    d.style.left = (padPx + (w * col) / 4) + 'px';
+    d.style.setProperty('--dur', (22 + Math.random() * 26) + 's');
+    d.style.setProperty('--delay', (-Math.random() * 40) + 's');
+    grid.appendChild(d);
+  }
+  void pad;
+}
+
+/* ==========================================================================
+   Section measurement
+   ========================================================================== */
+const sections = $$('.stage').map(el => ({ el, id: el.id, chapter: +el.dataset.chapter, top: 0, h: 0, lp: 0, inView: false }));
+const secById = Object.fromEntries(sections.map(s => [s.id, s]));
+const chapters = { 1: { a: 0, b: 0 }, 2: { a: 0, b: 0 }, 3: { a: 0, b: 0 }, 4: { a: 0, b: 0 } };
+
+function measure() {
+  state.vw = innerWidth; state.vh = innerHeight;
+  state.mobile = state.vw <= 760;
+  state.tablet = state.vw <= 1180;
+  sections.forEach(s => {
+    const r = s.el.getBoundingClientRect();
+    s.top = r.top + scrollY;
+    s.h = r.height;
+  });
+  state.maxScroll = Math.max(1, document.documentElement.scrollHeight - state.vh);
+  for (const k of [1, 2, 3, 4]) {
+    const list = sections.filter(s => s.chapter === k);
+    chapters[k].a = list[0].top - state.vh * 0.5;
+    chapters[k].b = list[list.length - 1].top + list[list.length - 1].h - state.vh * 0.5;
+  }
+  layoutGrid();
+  if (gl.ready) gl.onResize();
+}
+
+/* ==========================================================================
+   Navigation
+   ========================================================================== */
+function goTo(id, extra = 0) {
+  const s = secById[id];
+  if (!s) return;
+  let y = s.top + extra;
+  if (!state.mobile && s.h > state.vh * 1.1 && id !== 'hero' && extra === 0) y += state.vh * 0.12;
+  window.scrollTo({ top: Math.max(0, y), behavior: state.reduced ? 'auto' : 'smooth' });
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-goto]');
+  if (t) { e.preventDefault(); goTo(t.dataset.goto); closeMenu(); return; }
+  if (e.target.closest('[data-contact]')) { e.preventDefault(); openDrawer(); return; }
+  if (e.target.closest('[data-close-drawer]')) { closeDrawer(); }
+});
+
+const menuBtn = $('#menuBtn'), mobileMenu = $('#mobileMenu');
+function closeMenu() { mobileMenu.classList.remove('open'); mobileMenu.setAttribute('aria-hidden', 'true'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.textContent = 'Menu'; }
+menuBtn.addEventListener('click', () => {
+  const open = !mobileMenu.classList.contains('open');
+  mobileMenu.classList.toggle('open', open);
+  mobileMenu.setAttribute('aria-hidden', String(!open));
+  menuBtn.setAttribute('aria-expanded', String(open));
+  menuBtn.textContent = open ? 'Close' : 'Menu';
+});
+
+/* ==========================================================================
+   Contact drawer
+   ========================================================================== */
+const drawer = $('#drawer');
+let lastFocus = null;
+function openDrawer() {
+  closeMenu();
+  lastFocus = document.activeElement;
+  document.body.classList.add('drawer-open');
+  drawer.setAttribute('aria-hidden', 'false');
+  state.drawerOpen = true;
+  setTimeout(() => $('#fName').focus({ preventScroll: true }), 400);
+}
+function closeDrawer() {
+  document.body.classList.remove('drawer-open');
+  drawer.setAttribute('aria-hidden', 'true');
+  state.drawerOpen = false;
+  lastFocus?.focus?.({ preventScroll: true });
+}
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (state.drawerOpen) closeDrawer(); closeMenu(); }
+  if (!state.drawerOpen && secById.products.inView && !state.mobile && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+    if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    stepProduct(e.key === 'ArrowRight' ? 1 : -1);
+  }
+});
+$('#contactForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.currentTarget, msg = $('#formMsg');
+  const name = f.name.value.trim(), email = f.email.value.trim();
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    msg.textContent = 'Please add your name and a valid email address.';
+    msg.style.color = 'var(--coral)';
+    return;
+  }
+  const interest = (f.querySelector('input[name="interest"]:checked') || {}).value || 'General';
+  const subject = `AERIVA — ${interest} enquiry`;
+  const body = `Name: ${name}\nOrganisation: ${f.org.value.trim() || '—'}\nEmail: ${email}\nInterest: ${interest}\n\n${f.message.value.trim()}`;
+  location.href = `mailto:${CONFIG.contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  msg.style.color = 'var(--text-dim)';
+  msg.textContent = CONFIG.contactEmail ? 'Your email client should now open with the message prepared.' : 'Your email client should now open — add the AERIVA address as recipient.';
+});
+
+/* ==========================================================================
+   Products
+   ========================================================================== */
+const prodTabs = $$('[data-prod]');
+function setProduct(i) {
+  i = (i + 4) % 4;
+  if (i === state.product && document.querySelector(`.pv[data-pv="${i}"].is-active`)) return;
+  state.product = i;
+  $$('.pv').forEach(el => el.classList.toggle('is-active', +el.dataset.pv === i));
+  $$('.pd').forEach(el => el.classList.toggle('is-active', +el.dataset.pd === i));
+  $$('#pdInline > div').forEach(el => el.classList.toggle('is-active', +el.dataset.pd === i));
+  prodTabs.forEach(b => { const on = +b.dataset.prod === i; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', String(on)); });
+  $('#prodCount').textContent = String(i + 1).padStart(2, '0');
+}
+function productScrollEnabled() { return !state.mobile; }
+function scrollToProduct(i) {
+  const s = secById.products;
+  if (!productScrollEnabled()) { setProduct(i); return; }
+  const span = s.h - state.vh;
+  window.scrollTo({ top: s.top + span * ((i + 0.5) / 4), behavior: state.reduced ? 'auto' : 'smooth' });
+  setProduct(i);
+}
+function stepProduct(d) { scrollToProduct((state.product + d + 4) % 4); }
+prodTabs.forEach(b => b.addEventListener('click', () => scrollToProduct(+b.dataset.prod)));
+$$('[data-prod-step]').forEach(b => b.addEventListener('click', () => stepProduct(+b.dataset.prodStep)));
+setProduct(0);
+$$('#pdInline > div')[0].classList.add('is-active');
+
+/* ==========================================================================
+   Finish toggle
+   ========================================================================== */
+$$('[data-finish]').forEach(b => b.addEventListener('click', () => {
+  $$('[data-finish]').forEach(x => x.classList.toggle('is-active', x === b));
+  gl.setFinish?.(b.dataset.finish);
+}));
+
+/* ==========================================================================
+   Cursor
+   ========================================================================== */
+const curIn = $('#curIn'), curOut = $('#curOut');
+const cur = { x: -100, y: -100, ox: -100, oy: -100, enabled: false };
+function setupCursor() {
+  cur.enabled = mqFine.matches && !('ontouchstart' in window && navigator.maxTouchPoints > 0 && !mqFine.matches);
+  document.body.classList.toggle('has-cursor', cur.enabled);
+}
+setupCursor();
+mqFine.addEventListener?.('change', setupCursor);
+const HOVER_SEL = 'a, button, [role="tab"], input, textarea, label, .pv-thumbs button';
+addEventListener('pointermove', e => {
+  state.mouse.x = e.clientX; state.mouse.y = e.clientY;
+  state.mouse.nx = (e.clientX / state.vw) * 2 - 1;
+  state.mouse.ny = (e.clientY / state.vh) * 2 - 1;
+  cur.x = e.clientX; cur.y = e.clientY;
+  if (e.pointerType === 'mouse' && !document.body.classList.contains('cursor-ready')) { document.body.classList.add('cursor-ready'); cur.ox = cur.x; cur.oy = cur.y; }
+  if (e.pointerType !== 'mouse') return;
+  const h = !!e.target.closest?.(HOVER_SEL);
+  curIn.classList.toggle('is-hover', h); curOut.classList.toggle('is-hover', h);
+}, { passive: true });
+addEventListener('pointerdown', () => { curOut.classList.add('is-down'); });
+addEventListener('pointerup', () => { curOut.classList.remove('is-down'); });
+document.addEventListener('mouseleave', () => { curIn.style.opacity = 0; curOut.style.opacity = 0; });
+document.addEventListener('mouseenter', () => { curIn.style.opacity = ''; curOut.style.opacity = ''; });
+
+/* ==========================================================================
+   Drag-to-rotate (mouse only, never on touch so scrolling stays native)
+   ========================================================================== */
+const drag = { active: false, lastX: 0, spin: 0, vel: 0 };
+addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse' || e.button !== 0) return;
+  if (e.target.closest('a, button, input, textarea, label, .drawer, .header, .pv-media, .diagram, .iface, p, h1, h2, h3, h4, li, dd, dt')) return;
+  drag.active = true; drag.lastX = e.clientX; drag.vel = 0;
+});
+addEventListener('pointermove', e => {
+  if (!drag.active) return;
+  const dx = e.clientX - drag.lastX; drag.lastX = e.clientX;
+  drag.vel = dx * 0.006; drag.spin += drag.vel;
+});
+addEventListener('pointerup', () => { drag.active = false; });
+
+/* ==========================================================================
+   Scroll-driven UI update
+   ========================================================================== */
+const navLinks = $$('[data-chapter-link]');
+const progBtns = $$('#progress button');
+const progFills = progBtns.map(b => $('.fill', b));
+const maskEl = $('#mask'), maskImg = $('#mask img');
+const pathEl = $('#path'), pathItems = $$('#path li');
+let activeChapter = -1;
+
+function updateUI() {
+  const y = state.scrollY, vh = state.vh;
+  for (const s of sections) {
+    const span = s.h - vh;
+    s.lp = span > 10 ? clamp((y - s.top) / span) : clamp((y - s.top + vh) / (s.h + vh));
+    const inView = y + vh * 0.62 > s.top && y + vh * 0.38 < s.top + s.h;
+    if (inView !== s.inView) { s.inView = inView; s.el.classList.toggle('is-in', inView || (s.id === 'hero' && heroIntroDone && y < vh * .6)); }
+  }
+  if (heroIntroDone) secById.hero.el.classList.toggle('is-in', y < secById.hero.h * 0.7);
+
+  // chapter progress
+  let cur = 0;
+  for (const k of [1, 2, 3, 4]) {
+    const c = chapters[k];
+    const p = clamp((y + vh * 0.5 - c.a - vh * .5) / (c.b - c.a));
+    progFills[k - 1].style.transform = `scaleY(${p})`;
+    if (y + vh * 0.5 >= c.a + vh * .5) cur = k;
+  }
+  if (y < secById.architecture.top - vh * 0.5) cur = 0;
+  if (cur !== activeChapter) {
+    activeChapter = cur;
+    navLinks.forEach(a => a.classList.toggle('is-active', +a.dataset.chapterLink === cur));
+    progBtns.forEach(b => b.classList.toggle('is-active', +b.dataset.stage === cur));
+  }
+
+  // editorial mask reveal (top -> bottom)
+  const f = secById.field;
+  const r = state.mobile
+    ? clamp((y + vh - (f.top + vh * 0.2)) / (vh * 0.7))
+    : clamp((y - (f.top - vh * 0.55)) / (vh * 0.95));
+  const er = state.reduced ? (r > 0 ? 1 : 0) : easeIO(r);
+  maskEl.style.clipPath = `inset(0 0 ${((1 - er) * 100).toFixed(2)}% 0)`;
+  maskImg.style.transform = `scale(${(1.18 - 0.18 * er).toFixed(4)})`;
+
+  // biology phases
+  const b = secById.biology;
+  b.el.classList.toggle('phase-b', !state.mobile && b.lp > 0.48);
+
+  // products (scroll-stepped on desktop/tablet)
+  const p = secById.products;
+  if (productScrollEnabled() && p.inView) {
+    const idx = Math.min(3, Math.floor(p.lp * 4 * 0.999));
+    if (idx !== state.product) setProduct(idx);
+  }
+
+  // development pathway
+  const fu = secById.future;
+  const fp = state.mobile ? clamp((y + vh * 0.7 - (fu.top + vh * .4)) / (fu.h * .6)) : clamp(fu.lp * 1.25);
+  pathEl.style.setProperty('--fill', fp.toFixed(3));
+  pathItems.forEach((li, i) => li.classList.toggle('lit', fp >= i / 4 - 0.001 && fp > 0.02));
+
+  // header hides while drawer open
+  $('#header').style.opacity = state.drawerOpen ? .3 : 1;
+}
+
+/* ==========================================================================
+   Loader / intro
+   ========================================================================== */
+let heroIntroDone = false;
+const loaderBar = $('#loaderBar'), loaderMsg = $('#loaderMsg');
+function loaderProgress(p, msg) { loaderBar.style.transform = `scaleX(${clamp(p)})`; if (msg) loaderMsg.textContent = msg; }
+let loaderClosed = false;
+function closeLoader() {
+  if (loaderClosed) return;
+  loaderClosed = true;
+  loaderProgress(1);
+  setTimeout(() => {
+    $('#loader').classList.add('done');
+    heroIntroDone = true;
+    secById.hero.el.classList.add('is-in');
+  }, 350);
+}
+setTimeout(closeLoader, 6000); // never trap the visitor behind the loader
+
+/* ==========================================================================
+   WebGL — AERIVA Column scene
+   ========================================================================== */
+const gl = { ready: false };
+
+function webglAvailable() {
+  try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); }
+  catch { return false; }
+}
+function enableFallback(reason) {
+  document.documentElement.classList.add('no-webgl');
+  document.body.classList.add('no-webgl');
+  const note = $('#modelNote');
+  if (note) note.textContent = 'Interactive 3D unavailable in this browser — showing the AERIVA concept render.';
+  $('.finish-opts').style.display = 'none';
+  $('.finish-label').style.display = 'none';
+  console.info('[AERIVA] WebGL fallback:', reason);
+  closeLoader();
+}
+
+async function initGL() {
+  if (!webglAvailable()) { enableFallback('WebGL not supported'); return; }
+  loaderProgress(.15, 'Loading engine');
+  let THREE, GLTFLoader, RoomEnvironment;
+  try {
+    THREE = await import('three');
+    ({ GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'));
+    ({ RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js'));
+  } catch (err) {
+    enableFallback('Three.js modules could not be loaded (' + err.message + ')');
+    return;
+  }
+  loaderProgress(.45, 'Building the Column');
+
+  const canvas = $('#gl');
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: !state.mobile, alpha: false, powerPreference: 'high-performance' });
+  } catch (err) { enableFallback('Renderer creation failed'); return; }
+
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, state.mobile ? 1.5 : 2));
+  renderer.setSize(state.vw, state.vh);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.autoClear = false;
+  renderer.setClearColor(0x000000, 1);
+
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); enableFallback('WebGL context lost'); }, false);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, state.vw / state.vh, 0.1, 100);
+  camera.position.set(0, 2.2, 9.6);
+
+  // environment for reflections
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envTex = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+  scene.environment = envTex;
+  pmrem.dispose();
+
+  /* ---------------- Background shader ---------------- */
+  const bgScene = new THREE.Scene();
+  const bgCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const bgUniforms = {
+    uTime: { value: 0 }, uScroll: { value: 0 },
+    uRes: { value: new THREE.Vector2(state.vw, state.vh) },
+    uMouse: { value: new THREE.Vector2() }
+  };
+  const bgMat = new THREE.ShaderMaterial({
+    uniforms: bgUniforms, depthWrite: false, depthTest: false,
+    vertexShader: `void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: `
+      precision highp float;
+      uniform float uTime; uniform float uScroll; uniform vec2 uRes; uniform vec2 uMouse;
+      float hash(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+      float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x), mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x), u.y); }
+      float fbm(vec2 p){ float v=0., a=.5; mat2 m=mat2(1.6,1.2,-1.2,1.6);
+        for(int i=0;i<4;i++){ v+=a*noise(p); p=m*p; a*=.5; } return v; }
+      void main(){
+        vec2 uv = (gl_FragCoord.xy - .5*uRes) / uRes.y;
+        float t = uTime * .035;
+        vec2 p = uv*1.35 + uMouse*.06 + vec2(0., uScroll*1.4);
+        vec2 q = vec2(fbm(p + vec2(0., t)), fbm(p + vec2(5.2, 1.3) - t));
+        vec2 r = vec2(fbm(p + 3.*q + vec2(1.7, 9.2) + t*.7), fbm(p + 3.*q + vec2(8.3, 2.8) - t*.5));
+        float f = fbm(p + 2.6*r);
+        // layered sine waves — slow organic currents
+        float w1 = sin(uv.x*3.1 + f*6. + uTime*.16)*.5 + .5;
+        float w2 = sin(uv.y*4.7 - f*4.5 - uTime*.11 + uScroll*5.)*.5 + .5;
+        float w3 = sin((uv.x+uv.y)*7. + r.x*8. + uTime*.07)*.5 + .5;
+        float waves = w1*w2*.8 + w3*.2;
+        // fine membrane filaments (microscopic texture)
+        float memb = smoothstep(.025, .0, abs(f - .53)) + smoothstep(.02, .0, abs(r.y - .58))*.6;
+        float s = uScroll;
+        vec3 forest = vec3(.07,.24,.05);
+        vec3 emerald = vec3(.02,.30,.18);
+        vec3 turq = vec3(.03,.22,.22);
+        vec3 abyss = vec3(.02,.10,.14);
+        vec3 coral = vec3(1.,.31,.47);
+        vec3 tint = mix(forest, emerald, smoothstep(.12,.42,s));
+        tint = mix(tint, turq, smoothstep(.42,.64,s));
+        tint = mix(tint, abyss, smoothstep(.70,.95,s));
+        float inten = mix(.6, 1., smoothstep(.15,.45,s)) * mix(1., .85, smoothstep(.85,1.,s));
+        vec3 col = tint * (f*f*1.7) * inten;
+        col += tint * waves * f * .45 * inten;
+        col += vec3(.45,.95,.35) * memb * .045 * inten;
+        col += coral * smoothstep(.68, 1., s) * pow(max(0., r.x - .5), 2.) * .55;
+        // keep black negative space
+        float vig = smoothstep(1.15, .05, length(uv*vec2(.78, 1.)));
+        col *= vig * .95;
+        col += (hash(gl_FragCoord.xy + fract(uTime)) - .5) * .012;
+        gl_FragColor = vec4(max(col, 0.), 1.);
+      }`
+  });
+  const bgGeo = new THREE.BufferGeometry();
+  bgGeo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+  const bgMesh = new THREE.Mesh(bgGeo, bgMat);
+  bgMesh.frustumCulled = false;
+  bgScene.add(bgMesh);
+
+  /* ---------------- Lighting ---------------- */
+  const hemi = new THREE.HemisphereLight(0xdfe8e2, 0x050805, 0.35);
+  scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xffffff, 2.6);
+  key.position.set(5, 8, 6);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0x6be04a, 2.2);
+  rim.position.set(-6, 4, -5);
+  scene.add(rim);
+  const coralLight = new THREE.PointLight(0xff4f79, 6, 9, 2);
+  coralLight.position.set(-3.2, 0.6, 2.6);
+  scene.add(coralLight);
+  const fill = new THREE.DirectionalLight(0x9fb4c0, 0.5);
+  fill.position.set(-4, 2, 6);
+  scene.add(fill);
+
+  /* ---------------- Column model ---------------- */
+  const root = new THREE.Group();     // receives scroll offsets
+  const spinner = new THREE.Group();  // receives drag / mouse rotation
+  root.add(spinner);
+  scene.add(root);
+
+  const column = buildColumn(THREE);
+  spinner.add(column.group);
+  let activeModel = column;
+  loaderProgress(.75, 'Cultivating');
+
+  // Optional GLB replaces the procedural model when supplied
+  if (ASSETS.columnModel) {
+    new GLTFLoader().load(ASSETS.columnModel, gltf => {
+      const obj = gltf.scene;
+      const box = new THREE.Box3().setFromObject(obj);
+      const size = box.getSize(new THREE.Vector3());
+      const s = 3.95 / (size.y || 1);
+      obj.scale.setScalar(s);
+      box.setFromObject(obj);
+      const c = box.getCenter(new THREE.Vector3());
+      obj.position.set(-c.x, -box.min.y, -c.z);
+      spinner.remove(column.group);
+      disposeObject(column.group);
+      spinner.add(obj);
+      activeModel = { group: obj, update() {}, setFinish() {} };
+      $('#modelNote').textContent = 'Real-time AERIVA Column model.';
+      $('.finish-opts').style.display = 'none';
+    }, undefined, err => console.warn('[AERIVA] GLB could not be loaded; keeping procedural model.', err?.message || err));
+  }
+
+  // ground: contact shadow + biological light spill
+  const shadowTex = radialTexture(THREE, [[0, 'rgba(0,0,0,0.9)'], [0.55, 'rgba(0,0,0,0.5)'], [1, 'rgba(0,0,0,0)']]);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.002;
+  root.add(shadow);
+  const glowTex = radialTexture(THREE, [[0, 'rgba(107,224,74,0.55)'], [0.35, 'rgba(60,170,40,0.18)'], [1, 'rgba(0,0,0,0)']]);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 5.5), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  glow.rotation.x = -Math.PI / 2; glow.position.set(0, 0.004, 0.9);
+  root.add(glow);
+  // floor line accents (architectural plane)
+  const floorGeo = new THREE.RingGeometry(2.6, 2.605, 128);
+  const floorMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, depthWrite: false });
+  const floorRing = new THREE.Mesh(floorGeo, floorMat);
+  floorRing.rotation.x = -Math.PI / 2; floorRing.position.y = 0.003;
+  root.add(floorRing);
+
+  /* ---------------- Particles ---------------- */
+  const PCOUNT = state.mobile ? CONFIG.particlesMobile : CONFIG.particlesDesktop;
+  const pGeo = new THREE.BufferGeometry();
+  const pPos = new Float32Array(PCOUNT * 3);
+  const pCol = new Float32Array(PCOUNT * 3);
+  const pData = new Float32Array(PCOUNT * 4); // speed, phase, freq, size-ish
+  const cGreen = new THREE.Color(0x7dff4f), cGreen2 = new THREE.Color(0x3fbf2a), cWhite = new THREE.Color(0xf2fff0), cCoral = new THREE.Color(0xff4f79);
+  const BOUNDS = { x: 7.5, y0: -1.5, y1: 8.5, z0: -6, z1: 4 };
+  for (let i = 0; i < PCOUNT; i++) {
+    pPos[i * 3] = (Math.random() * 2 - 1) * BOUNDS.x;
+    pPos[i * 3 + 1] = BOUNDS.y0 + Math.random() * (BOUNDS.y1 - BOUNDS.y0);
+    pPos[i * 3 + 2] = BOUNDS.z0 + Math.random() * (BOUNDS.z1 - BOUNDS.z0);
+    const r = Math.random();
+    const c = r < 0.03 ? cCoral : r < 0.15 ? cWhite : (Math.random() < .5 ? cGreen : cGreen2);
+    const dim = 0.5 + Math.random() * 0.5;
+    pCol[i * 3] = c.r * dim; pCol[i * 3 + 1] = c.g * dim; pCol[i * 3 + 2] = c.b * dim;
+    pData[i * 4] = 0.08 + Math.random() * 0.22;
+    pData[i * 4 + 1] = Math.random() * Math.PI * 2;
+    pData[i * 4 + 2] = 0.2 + Math.random() * 0.6;
+    pData[i * 4 + 3] = Math.random();
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+  const pTex = radialTexture(THREE, [[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,255,255,0.55)'], [0.6, 'rgba(255,255,255,0.08)'], [1, 'rgba(255,255,255,0)']], 64);
+  const pMat = new THREE.PointsMaterial({
+    size: state.mobile ? 0.09 : 0.075, map: pTex, vertexColors: true, transparent: true, opacity: 0.85,
+    depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
+  });
+  const particles = new THREE.Points(pGeo, pMat);
+  particles.frustumCulled = false;
+  scene.add(particles);
+
+  /* ---------------- Camera keyframes ---------------- */
+  // az = orbit angle (0 = chamber facing camera), sx/sy = screen-space framing, my = model vertical offset
+  const KF = [
+    ['hero',         0,   { az: .42, camY: 2.3,  dist: 11.2, lookY: 2.05, sx: .2,  sy: 0, my: 0 }],
+    ['hero',         .8,  { az: 1.0, camY: 2.8,  dist: 10.8, lookY: 2.05, sx: .22, sy: 0, my: 0 }],
+    ['architecture', .55, { az: 2.1, camY: 3.5,  dist: 10.6, lookY: 2.0,  sx: .25, sy: 0, my: 0 }],
+    ['field',        .15, { az: 3.5, camY: 1.5,  dist: 12.0, lookY: 2.0,  sx: .3,  sy: 0, my: 0 }],
+    ['biology',      .02, { az: 5.8, camY: 2.1,  dist: 9.0,  lookY: 1.9,  sx: -.25, sy: 0, my: 0 }],
+    ['biology',      .62, { az: 6.2, camY: 1.85, dist: 5.6,  lookY: 1.8,  sx: -.25, sy: 0, my: 0 }],
+    ['science',      .1,  { az: 6.5, camY: 2.4,  dist: 8.5,  lookY: 2.0,  sx: -.26, sy: 0, my: -7 }],
+    ['products',     .86, { az: 6.9, camY: 3.2,  dist: 12,   lookY: 1.8,  sx: .3,  sy: 0, my: -7 }],
+    ['future',       .1,  { az: 7.25, camY: 3.3, dist: 12.6, lookY: 1.8,  sx: .31, sy: 0, my: 0 }],
+    ['closing',      .35, { az: 6.42, camY: 2.3, dist: 10.6, lookY: 2.0,  sx: .25, sy: 0, my: 0 }]
+  ];
+  let kfs = [];
+  function buildKeyframes() {
+    kfs = KF.map(([id, t, v]) => {
+      const s = secById[id];
+      const y = clamp(s.top + t * s.h, 0, state.maxScroll);
+      let vals = { ...v };
+      if (state.mobile) vals = { ...v, sx: 0, sy: .2, dist: v.dist * 1.6, camY: v.camY + .2 };
+      else if (state.vw / state.vh < 1.25) vals = { ...v, sx: v.sx * .82, dist: v.dist * 1.18 };
+      return { y, v: vals };
+    }).sort((a, b) => a.y - b.y);
+  }
+  function sampleKeyframes(y) {
+    if (y <= kfs[0].y) return kfs[0].v;
+    for (let i = 0; i < kfs.length - 1; i++) {
+      const a = kfs[i], b = kfs[i + 1];
+      if (y <= b.y) {
+        const t = smooth(clamp((y - a.y) / Math.max(1, b.y - a.y)));
+        const o = {};
+        for (const k in a.v) o[k] = lerp(a.v[k], b.v[k], t);
+        return o;
+      }
+    }
+    return kfs[kfs.length - 1].v;
+  }
+
+  const look = new THREE.Vector3();
+  const camState = { az: .42, camY: 2.25, dist: 9.8, lookY: 1.95, sx: .2, sy: 0, my: 0 };
+  const mouseWorld = new THREE.Vector3(999, 999, 0);
+  const ray = new THREE.Raycaster();
+  const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  const ndc = new THREE.Vector2();
+
+  function onResize() {
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, state.mobile ? 1.5 : 2));
+    renderer.setSize(state.vw, state.vh);
+    camera.aspect = state.vw / state.vh;
+    camera.updateProjectionMatrix();
+    bgUniforms.uRes.value.set(state.vw * renderer.getPixelRatio(), state.vh * renderer.getPixelRatio());
+    buildKeyframes();
+  }
+  onResize();
+
+  function setFinish(name) { activeModel.setFinish?.(name); }
+
+  let time = 0;
+  function update(dt) {
+    time += dt * (state.reduced ? 0.25 : 1);
+    const target = sampleKeyframes(state.smoothY);
+    // camera state eases toward target for an extra layer of inertia
+    const k = state.reduced ? 1 : 1 - Math.exp(-dt * 5);
+    for (const key in camState) camState[key] = lerp(camState[key], target[key], k);
+
+    state.mouse.sx = lerp(state.mouse.sx, state.mouse.nx, 1 - Math.exp(-dt * 3));
+    state.mouse.sy = lerp(state.mouse.sy, state.mouse.ny, 1 - Math.exp(-dt * 3));
+    const mx = state.reduced || state.mobile ? 0 : state.mouse.sx;
+    const my = state.reduced || state.mobile ? 0 : state.mouse.sy;
+
+    const az = camState.az + mx * 0.1;
+    camera.position.set(Math.sin(az) * camState.dist, camState.camY - my * 0.35, Math.cos(az) * camState.dist);
+    look.set(0, camState.lookY, 0);
+    camera.lookAt(look);
+    camera.setViewOffset(state.vw, state.vh, -camState.sx * state.vw, camState.sy * state.vh, state.vw, state.vh);
+
+    // drag spin with inertia, idle breathing rotation
+    if (!drag.active) { drag.vel *= Math.pow(0.04, dt); drag.spin += drag.vel; drag.spin *= Math.pow(0.6, dt); }
+    spinner.rotation.y = drag.spin + (state.reduced ? 0 : Math.sin(time * 0.15) * 0.05);
+    root.position.y = camState.my;
+    root.visible = camState.my > -6.5;
+
+    activeModel.update(time, dt, state.reduced);
+
+    // lighting dynamics
+    const prog = state.smoothY / state.maxScroll;
+    rim.intensity = 1.6 + Math.sin(time * 0.6) * 0.25 + smooth(clamp((prog - .2) / .2)) * 1.2;
+    coralLight.intensity = 4 + smooth(clamp((prog - .7) / .3)) * 6;
+    key.intensity = 2.6 - smooth(clamp((prog - .25) / .2)) * .6;
+
+    // particles
+    const vel = clamp(Math.abs(state.velocity) / 1200, 0, 3);
+    if (!state.mobile && !state.reduced) {
+      ndc.set(state.mouse.nx, -state.mouse.ny);
+      ray.setFromCamera(ndc, camera);
+      ray.ray.intersectPlane(plane, mouseWorld);
+    }
+    const pos = pGeo.attributes.position.array;
+    const motion = state.reduced ? 0.15 : 1;
+    for (let i = 0; i < PCOUNT; i++) {
+      const i3 = i * 3, i4 = i * 4;
+      const sp = pData[i4], ph = pData[i4 + 1], fr = pData[i4 + 2];
+      pos[i3 + 1] += (sp * (1 + vel * 2.2)) * dt * motion;
+      pos[i3] += Math.sin(time * fr + ph) * 0.0028 * motion + Math.sin(time * .13 + pos[i3 + 1] * .4) * 0.001 * motion;
+      pos[i3 + 2] += Math.cos(time * fr * .8 + ph) * 0.002 * motion;
+      if (!state.mobile && !state.reduced) {
+        const dx = pos[i3] - mouseWorld.x, dy = pos[i3 + 1] - (mouseWorld.y - root.position.y), d2 = dx * dx + dy * dy;
+        if (d2 < 1.4 && Math.abs(pos[i3 + 2]) < 2.5) { const f = (1.4 - d2) * 0.02; pos[i3] += dx * f; pos[i3 + 1] += dy * f; }
+      }
+      if (pos[i3 + 1] > BOUNDS.y1) { pos[i3 + 1] = BOUNDS.y0; pos[i3] = (Math.random() * 2 - 1) * BOUNDS.x; pos[i3 + 2] = BOUNDS.z0 + Math.random() * (BOUNDS.z1 - BOUNDS.z0); }
+    }
+    pGeo.attributes.position.needsUpdate = true;
+    particles.position.y = camState.my * 0.15;
+    particles.rotation.y = camState.az * 0.15;
+
+    bgUniforms.uTime.value = time;
+    bgUniforms.uScroll.value = prog;
+    bgUniforms.uMouse.value.set(state.mouse.sx, -state.mouse.sy);
+
+    renderer.clear();
+    renderer.render(bgScene, bgCam);
+    renderer.render(scene, camera);
+  }
+
+  function dispose() {
+    disposeObject(scene);
+    bgGeo.dispose(); bgMat.dispose();
+    envTex.dispose();
+    renderer.dispose();
+  }
+  addEventListener('pagehide', dispose, { once: true });
+
+  Object.assign(gl, { ready: true, update, onResize, setFinish });
+  loaderProgress(.95, 'Living system online');
+  // render one frame before revealing
+  update(0.016);
+  closeLoader();
+}
+
+/* ---------- procedural AERIVA Column, interpreted from supplied renders ---------- */
+function buildColumn(THREE) {
+  const g = new THREE.Group();
+  const Y0 = 0.22, Y1 = 3.0;
+  const bodyR = y => { const t = clamp((y - Y0) / (Y1 - Y0)); return 0.9 - 0.25 * Math.pow(t, 1.6) - 0.05 * Math.pow(1 - t, 10); };
+
+  // window geometry (egg-shaped oval, front-facing)
+  const WIN = { yc: 1.72, b: 0.98, a: 0.6, n: 2.3 };
+  const winPoint = th => {
+    const c = Math.cos(th), s = Math.sin(th);
+    const dy = WIN.b * Math.sign(s) * Math.pow(Math.abs(s), 2 / WIN.n);
+    const scale = 1 + 0.09 * (dy / WIN.b);
+    const dphi = WIN.a * scale * Math.sign(c) * Math.pow(Math.abs(c), 2 / WIN.n);
+    return { dphi, y: WIN.yc + dy };
+  };
+
+  // finishes
+  const FIN = {
+    silver: { body: 0xb4b9be, bodyMetal: .9, bodyRough: .22, metal: 0x9aa0a6, metalRough: .2, logo: '#2b2e30' },
+    pearl:  { body: 0xd9cfbb, bodyMetal: 0,   bodyRough: .34, metal: 0xc9a14a, metalRough: .22, logo: '#3a3326' }
+  };
+
+  // alpha map: opaque everywhere except the window
+  const aCan = document.createElement('canvas'); aCan.width = 1024; aCan.height = 1024;
+  const actx = aCan.getContext('2d');
+  actx.fillStyle = '#fff'; actx.fillRect(0, 0, 1024, 1024);
+  actx.fillStyle = '#000'; actx.beginPath();
+  for (let k = 0; k <= 240; k++) {
+    const p = winPoint((k / 240) * Math.PI * 2);
+    const u = 0.5 + p.dphi / (Math.PI * 2);
+    const v = (p.y - Y0) / (Y1 - Y0);
+    const x = u * 1024, y = (1 - v) * 1024;
+    k ? actx.lineTo(x, y) : actx.moveTo(x, y);
+  }
+  actx.closePath(); actx.fill();
+  const alphaTex = new THREE.CanvasTexture(aCan);
+  alphaTex.anisotropy = 4;
+
+  const bodyMat = new THREE.MeshPhysicalMaterial({
+    color: FIN.silver.body, metalness: FIN.silver.bodyMetal, roughness: FIN.silver.bodyRough,
+    clearcoat: .6, clearcoatRoughness: .2, alphaMap: alphaTex, alphaTest: .5, side: THREE.DoubleSide, envMapIntensity: 1.1
+  });
+  const metalMat = new THREE.MeshStandardMaterial({ color: FIN.silver.metal, metalness: 1, roughness: FIN.silver.metalRough, envMapIntensity: 1.3, side: THREE.DoubleSide });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x050605, metalness: .3, roughness: .6 });
+
+  // body
+  const pts = [];
+  for (let j = 0; j <= 90; j++) { const y = Y0 + (Y1 - Y0) * j / 90; pts.push(new THREE.Vector2(bodyR(y), y)); }
+  const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 160, Math.PI, Math.PI * 2), bodyMat);
+  g.add(body);
+
+  // inner sleeve (dark, so the window reads as a deep recess)
+  const inPts = pts.map(p => new THREE.Vector2(p.x - 0.06, p.y));
+  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x0a120a, metalness: .2, roughness: .7, side: THREE.BackSide, alphaMap: alphaTex, alphaTest: .5 });
+  const sleeveCan = document.createElement('canvas'); sleeveCan.width = 1024; sleeveCan.height = 1024;
+  const sctx = sleeveCan.getContext('2d'); sctx.fillStyle = '#fff'; sctx.fillRect(0, 0, 1024, 1024);
+  // sleeve has no hole except a slightly larger one where the window is
+  sctx.fillStyle = '#000'; sctx.beginPath();
+  for (let k = 0; k <= 240; k++) {
+    const p = winPoint((k / 240) * Math.PI * 2);
+    const u = 0.5 + (p.dphi * 1.02) / (Math.PI * 2);
+    const v = (p.y - Y0) / (Y1 - Y0);
+    k ? sctx.lineTo(u * 1024, (1 - v) * 1024) : sctx.moveTo(u * 1024, (1 - v) * 1024);
+  }
+  sctx.closePath(); sctx.fill();
+  sleeveMat.alphaMap = new THREE.CanvasTexture(sleeveCan);
+  const sleeve = new THREE.Mesh(new THREE.LatheGeometry(inPts, 96, Math.PI, Math.PI * 2), sleeveMat);
+  g.add(sleeve);
+
+  // metal window rim following the curved body
+  const rimPts = [];
+  for (let k = 0; k < 200; k++) {
+    const p = winPoint((k / 200) * Math.PI * 2);
+    const r = bodyR(p.y) + 0.006;
+    rimPts.push(new THREE.Vector3(Math.sin(p.dphi) * r, p.y, Math.cos(p.dphi) * r));
+  }
+  const rimCurve = new THREE.CatmullRomCurve3(rimPts, true);
+  const winRim = new THREE.Mesh(new THREE.TubeGeometry(rimCurve, 260, 0.022, 10, true), metalMat);
+  g.add(winRim);
+
+  // ---- cultivation chamber ----
+  const CH = { r: 0.5, y0: 0.8, y1: 2.66, z: 0.1 };
+  const chamber = new THREE.Group();
+  chamber.position.z = CH.z;
+  g.add(chamber);
+
+  // liquid: back wall of a cylinder rendered from inside, animated living shader
+  const liquidUniforms = { uTime: { value: 0 } };
+  const liquidMat = new THREE.ShaderMaterial({
+    uniforms: liquidUniforms, side: THREE.BackSide,
+    vertexShader: `varying vec2 vUv; varying vec3 vP; void main(){ vUv=uv; vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `
+      uniform float uTime; varying vec2 vUv; varying vec3 vP;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+      float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+        return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+      void main(){
+        vec2 p = vec2(vUv.x*8., vUv.y*5.);
+        float t = uTime*.25;
+        float a = n(p + vec2(0., -t)) * .6 + n(p*2.3 + vec2(t*.3, -t*1.4)) * .4;
+        float caust = pow(1. - abs(sin((vUv.y*14. + a*3. - t*2.))), 6.);
+        vec3 deep = vec3(.03,.16,.015);
+        vec3 bright = vec3(.32,.9,.12);
+        float vert = smoothstep(0., 1., vUv.y);
+        vec3 col = mix(deep, bright, a*.75 + vert*.25);
+        col += vec3(.45,1.,.3) * caust * .12;
+        gl_FragColor = vec4(col, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+  const liquidH = 1.66;
+  const liquid = new THREE.Mesh(new THREE.CylinderGeometry(CH.r - 0.03, CH.r - 0.03, liquidH, 48, 1, true), liquidMat);
+  liquid.position.y = CH.y0 + 0.04 + liquidH / 2;
+  chamber.add(liquid);
+  const menMat = new THREE.MeshStandardMaterial({ color: 0x52c42a, emissive: 0x2f9a12, emissiveIntensity: .9, roughness: .3 });
+  const meniscus = new THREE.Mesh(new THREE.CircleGeometry(CH.r - 0.03, 48), menMat);
+  meniscus.rotation.x = -Math.PI / 2; meniscus.position.y = CH.y0 + 0.04 + liquidH;
+  chamber.add(meniscus);
+  const liqBottom = new THREE.Mesh(new THREE.CircleGeometry(CH.r - 0.03, 48), menMat);
+  liqBottom.rotation.x = Math.PI / 2; liqBottom.position.y = CH.y0 + 0.04;
+  chamber.add(liqBottom);
+
+  // algae helices
+  const strands = new THREE.Group();
+  strands.position.y = CH.y0 + 0.1;
+  chamber.add(strands);
+  const algaeMat = new THREE.MeshStandardMaterial({ color: 0x3fd31c, emissive: 0x1f8a08, emissiveIntensity: .7, roughness: .6 });
+  const algaeMat2 = new THREE.MeshStandardMaterial({ color: 0x2fae14, emissive: 0x166b05, emissiveIntensity: .65, roughness: .65 });
+  const helixPts = (phase, rad, turns) => {
+    const a = [];
+    for (let k = 0; k <= 80; k++) {
+      const t = k / 80;
+      const ang = t * Math.PI * 2 * turns + phase;
+      const r = rad + 0.05 * Math.sin(t * 13 + phase * 2) + 0.03 * Math.sin(t * 29 + phase);
+      a.push(new THREE.Vector3(Math.cos(ang) * r, t * 1.48, Math.sin(ang) * r));
+    }
+    return a;
+  };
+  const sGeo = [];
+  [[0, .2, 1.5, algaeMat, .05], [Math.PI, .2, 1.5, algaeMat, .048], [Math.PI * .5, .13, 1.1, algaeMat2, .028]].forEach(([ph, r, tu, m, th]) => {
+    const curve = new THREE.CatmullRomCurve3(helixPts(ph, r, tu));
+    const geo = new THREE.TubeGeometry(curve, 180, th, 8, false);
+    sGeo.push(geo);
+    strands.add(new THREE.Mesh(geo, m));
+    // fronds / flakes clinging to the strand
+    const flakeGeo = new THREE.IcosahedronGeometry(0.022, 0);
+    const N = 140;
+    const inst = new THREE.InstancedMesh(flakeGeo, m, N);
+    const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), p = new THREE.Vector3();
+    for (let i = 0; i < N; i++) {
+      curve.getPoint(Math.random(), p);
+      p.x += (Math.random() - .5) * .14; p.y += (Math.random() - .5) * .08; p.z += (Math.random() - .5) * .14;
+      e.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); q.setFromEuler(e);
+      const s = 0.5 + Math.random() * 1.4; sc.set(s, s * (0.6 + Math.random()), s);
+      mtx.compose(p, q, sc); inst.setMatrixAt(i, mtx);
+    }
+    strands.add(inst);
+  });
+
+  // bubbles rising through the medium
+  const BUB = 70;
+  const bubGeo = new THREE.SphereGeometry(0.011, 8, 6);
+  const bubMat = new THREE.MeshBasicMaterial({ color: 0xa8e890 });
+  const bubbles = new THREE.InstancedMesh(bubGeo, bubMat, BUB);
+  const bubData = [];
+  for (let i = 0; i < BUB; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (CH.r - 0.08);
+    bubData.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, y: CH.y0 + 0.05 + Math.random() * liquidH, sp: .12 + Math.random() * .25, s: .5 + Math.random() * 1.3, ph: Math.random() * 6 });
+  }
+  chamber.add(bubbles);
+  const bm = new THREE.Matrix4(), bq = new THREE.Quaternion(), bs = new THREE.Vector3(), bp = new THREE.Vector3();
+  const updateBubbles = (t, dt) => {
+    for (let i = 0; i < BUB; i++) {
+      const b = bubData[i];
+      b.y += b.sp * dt;
+      if (b.y > CH.y0 + liquidH) b.y = CH.y0 + 0.05;
+      bp.set(b.x + Math.sin(t * 2 + b.ph) * 0.01, b.y, b.z);
+      bs.setScalar(b.s);
+      bm.compose(bp, bq, bs); bubbles.setMatrixAt(i, bm);
+    }
+    bubbles.instanceMatrix.needsUpdate = true;
+  };
+  updateBubbles(0, 0);
+
+  // glass tube (transmission)
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff, metalness: 0, roughness: .05, transmission: 1, thickness: .08, ior: 1.45,
+    specularIntensity: 1, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.4, transparent: false
+  });
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(CH.r, CH.r, CH.y1 - CH.y0, 64, 1, true), glassMat);
+  glass.position.y = (CH.y0 + CH.y1) / 2;
+  chamber.add(glass);
+  const capGeo = new THREE.TorusGeometry(CH.r, 0.02, 10, 64);
+  [CH.y0, CH.y1].forEach(y => { const c = new THREE.Mesh(capGeo, metalMat); c.rotation.x = Math.PI / 2; c.position.y = y; chamber.add(c); });
+
+  // internal glow
+  const inner = new THREE.PointLight(0x6be04a, 4, 3.2, 2);
+  inner.position.set(0, 1.7, 0.2);
+  chamber.add(inner);
+
+  // ---- neck vent band ----
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.655, 0.665, 0.27, 96, 1, true), metalMat);
+  band.position.y = 3.135;
+  g.add(band);
+  const VN = 44;
+  const vents = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.17, 0.04), darkMat, VN);
+  const vm = new THREE.Matrix4(), vq = new THREE.Quaternion(), vs = new THREE.Vector3(1, 1, 1), vp = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < VN; i++) {
+    const a = (i / VN) * Math.PI * 2;
+    vp.set(Math.sin(a) * 0.662, 3.135, Math.cos(a) * 0.662);
+    vq.setFromAxisAngle(up, a);
+    vm.compose(vp, vq, vs); vents.setMatrixAt(i, vm);
+  }
+  g.add(vents);
+
+  // ---- flared collar ----
+  const flare = [];
+  for (let j = 0; j <= 40; j++) { const s = j / 40; flare.push(new THREE.Vector2(0.64 + 0.38 * Math.pow(s, 2.6), 3.27 + 0.56 * s)); }
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(flare, 128), metalMat));
+  const lip = new THREE.Mesh(new THREE.CylinderGeometry(1.03, 1.02, 0.08, 128), metalMat);
+  lip.position.y = 3.86; g.add(lip);
+
+  // ---- solar top disc ----
+  const sCan = document.createElement('canvas'); sCan.width = sCan.height = 512;
+  const sc2 = sCan.getContext('2d');
+  const grd = sc2.createRadialGradient(200, 180, 20, 256, 256, 300);
+  grd.addColorStop(0, '#1a1f29'); grd.addColorStop(1, '#040507');
+  sc2.fillStyle = grd; sc2.fillRect(0, 0, 512, 512);
+  sc2.strokeStyle = 'rgba(150,165,190,.35)'; sc2.lineWidth = 2;
+  for (let i = 1; i < 7; i++) { const x = (i / 7) * 512; sc2.beginPath(); sc2.moveTo(x, 0); sc2.lineTo(x, 512); sc2.stroke(); sc2.beginPath(); sc2.moveTo(0, x); sc2.lineTo(512, x); sc2.stroke(); }
+  sc2.strokeStyle = 'rgba(150,165,190,.12)'; sc2.lineWidth = 1;
+  for (let i = 1; i < 28; i++) { const x = (i / 28) * 512; sc2.beginPath(); sc2.moveTo(x, 0); sc2.lineTo(x, 512); sc2.stroke(); }
+  const solarTex = new THREE.CanvasTexture(sCan); solarTex.colorSpace = THREE.SRGBColorSpace;
+  const solarMat = new THREE.MeshStandardMaterial({ map: solarTex, metalness: .5, roughness: .25, envMapIntensity: 1.2 });
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 0.96, 0.04, 96), [metalMat, solarMat, darkMat]);
+  disc.position.y = 3.91; g.add(disc);
+
+  // ---- base ----
+  const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.87, 0.885, 0.13, 128), metalMat);
+  baseRing.position.y = 0.155; g.add(baseRing);
+  const light = new THREE.Mesh(new THREE.TorusGeometry(0.878, 0.006, 6, 128), new THREE.MeshBasicMaterial({ color: 0x9bff7a }));
+  light.rotation.x = Math.PI / 2; light.position.y = 0.095; g.add(light);
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.78, 0.09, 96), darkMat);
+  foot.position.y = 0.045; g.add(foot);
+
+  // ---- logo decal on the shell ----
+  const lCan = document.createElement('canvas'); lCan.width = 512; lCan.height = 256;
+  const lctx = lCan.getContext('2d');
+  const logoTex = new THREE.CanvasTexture(lCan); logoTex.colorSpace = THREE.SRGBColorSpace; logoTex.anisotropy = 4;
+  let logoColor = FIN.silver.logo;
+  const drawLogo = () => {
+    lctx.clearRect(0, 0, 512, 256);
+    lctx.fillStyle = logoColor; lctx.strokeStyle = logoColor;
+    // geometric "A" mark
+    lctx.lineWidth = 7; lctx.lineJoin = 'round';
+    lctx.beginPath(); lctx.moveTo(226, 112); lctx.lineTo(256, 52); lctx.lineTo(286, 112); lctx.stroke();
+    lctx.beginPath(); lctx.moveTo(245, 96); lctx.lineTo(267, 96); lctx.stroke();
+    lctx.font = '300 50px Outfit, sans-serif';
+    lctx.textAlign = 'center'; lctx.textBaseline = 'middle';
+    if ('letterSpacing' in lctx) { lctx.letterSpacing = '14px'; lctx.fillText('AERIVA', 263, 172); }
+    else { const s = 'A E R I V A'; lctx.fillText(s, 256, 172); }
+    logoTex.needsUpdate = true;
+  };
+  drawLogo();
+  document.fonts?.ready?.then(drawLogo);
+  const ly = 0.47, lr = bodyR(ly) + 0.004;
+  const decal = new THREE.Mesh(
+    new THREE.CylinderGeometry(lr, lr, 0.36, 32, 1, true, -0.36, 0.72),
+    new THREE.MeshStandardMaterial({ map: logoTex, transparent: true, roughness: .5, metalness: .2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
+  );
+  decal.position.y = ly; g.add(decal);
+
+  function setFinish(name) {
+    const f = FIN[name] || FIN.silver;
+    bodyMat.color.setHex(f.body); bodyMat.metalness = f.bodyMetal; bodyMat.roughness = f.bodyRough;
+    bodyMat.clearcoat = name === 'pearl' ? 1 : .6;
+    metalMat.color.setHex(f.metal); metalMat.roughness = f.metalRough;
+    logoColor = f.logo; drawLogo();
+  }
+
+  function update(t, dt, reduced) {
+    const m = reduced ? 0.2 : 1;
+    liquidUniforms.uTime.value = t;
+    strands.rotation.y += dt * 0.12 * m;
+    strands.position.y = CH.y0 + 0.1 + Math.sin(t * 0.5) * 0.015 * m;
+    updateBubbles(t, dt * m);
+    inner.intensity = 3.4 + Math.sin(t * 0.9) * 0.6 * m;
+  }
+
+  return { group: g, update, setFinish };
+}
+
+function radialTexture(THREE, stops, size = 256) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const x = c.getContext('2d');
+  const gr = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  stops.forEach(([o, col]) => gr.addColorStop(o, col));
+  x.fillStyle = gr; x.fillRect(0, 0, size, size);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function disposeObject(obj) {
+  obj.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+    mats.forEach(m => {
+      for (const k in m) { const v = m[k]; if (v && v.isTexture) v.dispose(); }
+      m.uniforms && Object.values(m.uniforms).forEach(u => u.value?.isTexture && u.value.dispose());
+      m.dispose();
+    });
+  });
+}
+
+/* ==========================================================================
+   Main loop
+   ========================================================================== */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  state.scrollY = window.scrollY;
+  const k = state.reduced ? 1 : 1 - Math.exp(-dt * 6.5);
+  state.prevSmoothY = state.smoothY;
+  state.smoothY = lerp(state.smoothY, state.scrollY, k);
+  if (Math.abs(state.smoothY - state.scrollY) < 0.05) state.smoothY = state.scrollY;
+  state.velocity = dt > 0 ? (state.smoothY - state.prevSmoothY) / dt : 0;
+
+  updateUI();
+
+  if (cur.enabled) {
+    const ck = 1 - Math.exp(-dt * 12);
+    cur.ox = lerp(cur.ox, cur.x, ck); cur.oy = lerp(cur.oy, cur.y, ck);
+    curIn.style.transform = `translate3d(${cur.x}px,${cur.y}px,0)`;
+    curOut.style.transform = `translate3d(${cur.ox}px,${cur.oy}px,0)`;
+  }
+
+  if (gl.ready) gl.update(dt);
+  requestAnimationFrame(frame);
+}
+
+let resizeTimer;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(measure, 120); });
+addEventListener('load', measure);
+document.fonts?.ready?.then(measure);
+
+measure();
+requestAnimationFrame(frame);
+initGL().catch(err => enableFallback(err?.message || 'initialisation error'));
+
+if (missingAssets.length) console.info('[AERIVA] Assets not supplied (fallbacks in use):', missingAssets.join(', '));
+</script>
+</body>
+</html>
