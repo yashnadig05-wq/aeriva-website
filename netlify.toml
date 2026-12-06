@@ -1,0 +1,5 @@
+# Deploys the static AERIVA site (public/aeriva) as-is, with no build step.
+# Remove or change this file if you later deploy the Next.js app on Netlify instead.
+[build]
+  publish = "public/aeriva"
+  command = ""
