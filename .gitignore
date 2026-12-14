@@ -42,3 +42,6 @@ next-env.d.ts
 
 # allow committing an example env file
 !.env.example
+
+# Netlify Drop packages (generated from public/aeriva)
+/aeriva-*-netlify.zip
