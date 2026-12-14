@@ -179,6 +179,7 @@ function openLang() {
   langWrap.classList.add('open'); langBtn.setAttribute('aria-expanded', 'true');
   focusOpt(Math.max(0, langOpts.findIndex(o => o.dataset.lang === currentLang())));
   langList.focus();
+  if (document.activeElement !== langList) requestAnimationFrame(() => langList.focus());
 }
 function closeLang(returnFocus = true) {
   if (!langWrap.classList.contains('open')) return;

@@ -494,16 +494,18 @@ export function createWorld(canvas, { mobile = false, reduced = false } = {}) {
         }`
     }));
     for (let i = 0; i < N; i++) {
-      const start = new THREE.Vector3();
-      let tries = 0;
-      do { start.set((Math.random() - 0.5) * 26, -16 - Math.random() * 24, -4 - Math.random() * 42); } while (nearPath(start, 4) && tries++ < 60);
-      const pts = []; const dirv = new THREE.Vector3(Math.random() - 0.5, (Math.random() - 0.5) * 0.6, Math.random() - 0.5).normalize();
-      const cur = start.clone();
-      for (let k = 0; k < 7; k++) {
-        pts.push(cur.clone());
-        dirv.add(new THREE.Vector3((Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.7)).normalize();
-        cur.addScaledVector(dirv, 1.6);
-      }
+      // grow a wandering strand; reject it if any part crosses the camera's path or the hero cell
+      let pts = [], tries = 0;
+      do {
+        pts = [];
+        const cur = new THREE.Vector3((Math.random() - 0.5) * 26, -16 - Math.random() * 24, -4 - Math.random() * 42);
+        const dirv = new THREE.Vector3(Math.random() - 0.5, (Math.random() - 0.5) * 0.6, Math.random() - 0.5).normalize();
+        for (let k = 0; k < 7; k++) {
+          pts.push(cur.clone());
+          dirv.add(new THREE.Vector3((Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.7)).normalize();
+          cur.addScaledVector(dirv, 1.6);
+        }
+      } while (pts.some(q => nearPath(q, 2.2) || q.distanceTo(HERO_CELL) < 6) && tries++ < 200);
       const curve = new THREE.CatmullRomCurve3(pts);
       const tube = new THREE.Mesh(track(new THREE.TubeGeometry(curve, mobile ? 90 : 150, 0.24 + Math.random() * 0.08, 14, false)), mat);
       tube.frustumCulled = false;
