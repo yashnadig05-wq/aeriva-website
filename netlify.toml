@@ -1,5 +1,28 @@
-# Deploys the static AERIVA site (public/aeriva) as-is, with no build step.
-# Remove or change this file if you later deploy the Next.js app on Netlify instead.
+# AERIVA 2.0 — static site. No build step: Netlify publishes the folder as-is.
 [build]
   publish = "public/aeriva"
   command = ""
+
+# Long-lived caching for versioned libraries and images; short for HTML, JS, CSS and translations
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/locales/*"
+  [headers.values]
+    Content-Type = "application/json; charset=utf-8"
+    Cache-Control = "public, max-age=3600"
