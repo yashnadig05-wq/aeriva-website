@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AERIVA — Building Living Systems</title>
+<meta name="description" content="AERIVA explores the integration of controlled microalgae cultivation into architectural structures. An early-stage research and product development concept.">
+<meta name="theme-color" content="#0c1f16">
+<link rel="canonical" href="https://jovial-dragon-552b07.netlify.app/">
+<link rel="alternate" hreflang="en" href="https://jovial-dragon-552b07.netlify.app/?lang=en">
+<link rel="alternate" hreflang="hi" href="https://jovial-dragon-552b07.netlify.app/?lang=hi">
+<link rel="alternate" hreflang="fr" href="https://jovial-dragon-552b07.netlify.app/?lang=fr">
+<link rel="alternate" hreflang="de" href="https://jovial-dragon-552b07.netlify.app/?lang=de">
+<link rel="alternate" hreflang="es" href="https://jovial-dragon-552b07.netlify.app/?lang=es">
+<link rel="alternate" hreflang="x-default" href="https://jovial-dragon-552b07.netlify.app/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AERIVA">
+<meta property="og:title" content="AERIVA — Building Living Systems">
+<meta property="og:description" content="Controlled microalgae cultivation, integrated into architecture. An early-stage research and product development concept.">
+<meta property="og:url" content="https://jovial-dragon-552b07.netlify.app/">
+<meta property="og:image" content="https://jovial-dragon-552b07.netlify.app/assets/campus-installation.jpg">
+<meta property="og:image:alt" content="Concept visualisation of AERIVA Columns on an institutional campus.">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="hi_IN">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:locale:alternate" content="de_DE">
+<meta property="og:locale:alternate" content="es_ES">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AERIVA — Building Living Systems">
+<meta name="twitter:description" content="Controlled microalgae cultivation, integrated into architecture.">
+<meta name="twitter:image" content="https://jovial-dragon-552b07.netlify.app/assets/campus-installation.jpg">
+
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/favicon.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&family=Manrope:wght@300;400;500;600;700&family=Noto+Sans+Devanagari:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="css/main.css">
+
+<script>
+  // Runs before first paint: language, intro and motion flags (no flash of wrong state).
+  (function () {
+    var d = document.documentElement, LANGS = ['en', 'hi', 'fr', 'de', 'es'], lang = 'en';
+    d.classList.remove('no-js'); d.classList.add('js');
+    try {
+      var q = new URLSearchParams(location.search).get('lang');
+      var s = localStorage.getItem('aeriva-lang');
+      if (q && LANGS.indexOf(q) > -1) lang = q; else if (s && LANGS.indexOf(s) > -1) lang = s;
+    } catch (e) {}
+    d.lang = lang;
+    var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, seen = false;
+    try { seen = sessionStorage.getItem('aeriva-intro') === 'seen'; } catch (e) {}
+    if (/[?&]intro=1/.test(location.search)) seen = false;
+    if (!seen && !reduced && !location.hash) d.classList.add('intro-on');
+    if (reduced) d.classList.add('reduced');
+  })();
+</script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.min.js",
+    "three/addons/": "./vendor/three/addons/"
+  }
+}
+</script>
+<script defer src="vendor/gsap.min.js"></script>
+<script defer src="vendor/ScrollTrigger.min.js"></script>
+<script defer src="vendor/lenis.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</head>
+
+<body>
+<a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to content</a>
+
+<!-- Living background: the intro's microscopic world stays on as the site's ambient layer -->
+<canvas class="world" id="world" aria-hidden="true"></canvas>
+<div class="world-fallback" aria-hidden="true"></div>
+
+<!-- ================================================================ CINEMATIC INTRO -->
+<div class="intro" id="intro" aria-label="Introduction" data-i18n-attr="aria-label:intro.label">
+  <div class="intro-shade" id="introShade"></div>
+  <ol class="intro-captions" aria-live="off">
+    <li data-cap="0" data-i18n="intro.c1">It begins with water and light.</li>
+    <li data-cap="1" data-i18n="intro.c2">Beneath the surface, light feeds life.</li>
+    <li data-cap="2" data-i18n="intro.c3">Microscopic algae turn that light into living matter.</li>
+  </ol>
+  <div class="intro-reveal" id="introReveal">
+    <img src="assets/aeriva-mark.webp" alt="" width="160" height="142" class="intro-mark">
+    <p class="intro-word" aria-hidden="true"><span>A</span><span>E</span><span>R</span><span>I</span><span>V</span><span>A</span></p>
+    <p class="intro-line" data-i18n="intro.statement">Where living systems become part of the built environment.</p>
+  </div>
+  <div class="intro-ui">
+    <div class="intro-progress" aria-hidden="true"><i id="introBar"></i></div>
+    <button class="intro-skip" id="introSkip" type="button"><span data-i18n="intro.skip">Skip intro</span>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l6 5-6 5M12 3v10" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+  </div>
+</div>
+
+<!-- ================================================================ HEADER -->
+<header class="header" id="header">
+  <a href="#hero" class="brand" aria-label="AERIVA — back to top" data-i18n-attr="aria-label:nav.home">
+    <img src="assets/aeriva-mark.webp" alt="" width="34" height="30">
+    <span>AERIVA</span>
+  </a>
+
+  <nav class="nav" aria-label="Main" data-i18n-attr="aria-label:nav.label">
+    <a href="#architecture" data-nav="architecture" data-i18n="nav.architecture">Architecture</a>
+    <a href="#biology" data-nav="biology" data-i18n="nav.biology">Biology</a>
+    <a href="#science" data-nav="science" data-i18n="nav.science">Science</a>
+    <a href="#products" data-nav="products" data-i18n="nav.products">Products</a>
+    <a href="#future" data-nav="future" data-i18n="nav.future">Future</a>
+  </nav>
+
+  <div class="header-tools">
+    <div class="lang" id="lang">
+      <button class="lang-btn" id="langBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="langList"
+              aria-label="Language: English" >
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor"/><path d="M2.5 10h15M10 2.5c2.2 2.1 3.2 4.6 3.2 7.5S12.2 15.4 10 17.5M10 2.5C7.8 4.6 6.8 7.1 6.8 10s1 5.4 3.2 7.5" fill="none" stroke="currentColor"/></svg>
+        <span class="lang-code" id="langCode">EN</span>
+        <svg class="chev" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor"/></svg>
+      </button>
+      <ul class="lang-list" id="langList" role="listbox" tabindex="-1" aria-label="Choose language" data-i18n-attr="aria-label:lang.choose">
+        <li role="option" data-lang="en" lang="en" aria-selected="true"><span>English</span><small>EN</small></li>
+        <li role="option" data-lang="hi" lang="hi" aria-selected="false"><span>हिन्दी</span><small>HI</small></li>
+        <li role="option" data-lang="fr" lang="fr" aria-selected="false"><span>Français</span><small>FR</small></li>
+        <li role="option" data-lang="de" lang="de" aria-selected="false"><span>Deutsch</span><small>DE</small></li>
+        <li role="option" data-lang="es" lang="es" aria-selected="false"><span>Español</span><small>ES</small></li>
+      </ul>
+    </div>
+    <button class="btn btn-sm btn-glass contact-btn" type="button" data-contact><i aria-hidden="true"></i><span data-i18n="nav.contact">Contact</span></button>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mobileMenu">
+      <span class="sr-only" data-i18n="nav.menu">Menu</span><i></i><i></i>
+    </button>
+  </div>
+</header>
+
+<div class="mobile-menu" id="mobileMenu" hidden>
+  <nav aria-label="Mobile" data-i18n-attr="aria-label:nav.mobileLabel">
+    <a href="#architecture"><small>01</small><span data-i18n="nav.architecture">Architecture</span></a>
+    <a href="#biology"><small>02</small><span data-i18n="nav.biology">Biology</span></a>
+    <a href="#science"><small>03</small><span data-i18n="nav.science">Science</span></a>
+    <a href="#products"><small>04</small><span data-i18n="nav.products">Products</span></a>
+    <a href="#future"><small>05</small><span data-i18n="nav.future">Future</span></a>
+  </nav>
+  <button class="btn btn-light" type="button" data-contact><span data-i18n="nav.contact">Contact</span></button>
+</div>
+
+<main id="main" tabindex="-1">
+
+  <!-- ================================================================ HERO -->
+  <section class="sec sec-dark see-through hero" id="hero" aria-labelledby="heroTitle">
+    <div class="hero-grid wrap">
+      <div class="hero-copy">
+        <p class="eyebrow rv"><span data-i18n="hero.eyebrow1">Architecture</span><i>·</i><span data-i18n="hero.eyebrow2">Biology</span><i>·</i><span data-i18n="hero.eyebrow3">Technology</span></p>
+        <h1 class="hero-title rv" id="heroTitle"><span class="hero-word">AERIVA</span>
+          <span class="hero-sub" data-i18n="hero.sub">Building living systems</span></h1>
+        <p class="hero-statement rv" data-i18n="hero.statement">Where living systems become part of the built environment.</p>
+        <div class="cta-row rv">
+          <a class="btn btn-light magnetic" href="#architecture"><span data-i18n="hero.ctaExplore">Explore the system</span>
+            <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M3 8l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></a>
+          <button class="btn btn-ghost magnetic" type="button" data-contact><span data-i18n="hero.ctaCollab">Collaborate</span></button>
+        </div>
+      </div>
+
+      <div class="hero-stage">
+        <canvas class="column-canvas" id="columnCanvas" aria-hidden="true"></canvas>
+        <img class="column-fallback" src="assets/column-pearl-front.webp" width="410" height="618"
+             alt="AERIVA Column concept render: a pearl and brass column with a glowing green cultivation chamber."
+             data-i18n-attr="alt:hero.fallbackAlt">
+        <p class="drag-hint" aria-hidden="true"><svg viewBox="0 0 24 12"><path d="M1 6h22M5 2 1 6l4 4M19 2l4 4-4 4" fill="none" stroke="currentColor"/></svg><span data-i18n="hero.drag">Drag to rotate</span></p>
+        <div class="finish" role="group" aria-labelledby="finishLabel">
+          <span class="finish-label" id="finishLabel" data-i18n="hero.finish">Finish study</span>
+          <div class="finish-opts">
+            <button type="button" data-finish="silver" aria-pressed="true"><i class="sw sw-silver"></i><span data-i18n="hero.silver">Graphite Silver</span></button>
+            <button type="button" data-finish="pearl" aria-pressed="false"><i class="sw sw-pearl"></i><span data-i18n="hero.pearl">Pearl &amp; Brass</span></button>
+          </div>
+          <p class="finish-note" id="modelNote" data-i18n="hero.modelNote">Real-time model interpreted from AERIVA concept renders.</p>
+        </div>
+      </div>
+    </div>
+    <a class="scroll-cue" href="#architecture" aria-label="Scroll to the next section" data-i18n-attr="aria-label:hero.scrollLabel"><span></span><b data-i18n="hero.scroll">Scroll</b></a>
+  </section>
+
+  <!-- ================================================================ 01 ARCHITECTURE -->
+  <section class="sec sec-light" id="architecture" aria-labelledby="archTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker rv"><b>01</b><span data-i18n="arch.kicker">The Living Architecture</span></p>
+        <h2 class="h2 split" id="archTitle" data-i18n="arch.title">Beyond<br>the Built.</h2>
+      </div>
+      <div class="arch-body">
+        <p class="lead rv" data-i18n="arch.lead">What if architecture could do more than occupy space? What if it could host living systems?</p>
+        <div class="arch-text">
+          <p class="body rv" data-i18n="arch.p1">AERIVA explores the intersection of architecture and biotechnology, integrating controlled microalgae cultivation into designed structures.</p>
+          <p class="body rv" data-i18n="arch.p2">The result is a new architectural language in which biological processes become visible, monitored and meaningful.</p>
+        </div>
+      </div>
+      <ul class="pillars">
+        <li class="pillar rv">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 42V18L24 6l16 12v24M16 42V26h16v16" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          <b>A</b><h3 data-i18n="arch.pA">Architecture is the form</h3>
+          <p data-i18n="arch.pAd">Structures designed to hold and present a living process.</p>
+        </li>
+        <li class="pillar rv">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M14 20c5-7 15-7 20 0-5 4-15 4-20 0z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="27" cy="29" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          <b>B</b><h3 data-i18n="arch.pB">Biology is the engine</h3>
+          <p data-i18n="arch.pBd">Microalgae, cultivated under controlled conditions.</p>
+        </li>
+        <li class="pillar rv">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 30h8l4-12 6 20 5-14 3 6h10" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          <b>T</b><h3 data-i18n="arch.pT">Technology connects them</h3>
+          <p data-i18n="arch.pTd">Sensing and digital oversight that make the process legible.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ================================================================ FIELD STUDY -->
+  <section class="sec sec-dark field" id="field" aria-label="Field study" data-i18n-attr="aria-label:field.label">
+    <figure class="field-fig">
+      <div class="field-media" id="fieldMedia">
+        <picture>
+          <source media="(max-width: 760px)" srcset="assets/campus-installation-900.webp" type="image/webp">
+          <img src="assets/campus-installation.webp" width="1600" height="901" loading="lazy" decoding="async"
+               alt="Concept visualisation: three AERIVA Columns placed along the paths of a brutalist institutional campus, in black and white with the algae chambers glowing green."
+               data-i18n-attr="alt:field.alt">
+        </picture>
+      </div>
+      <figcaption class="wrap field-cap">
+        <span class="tag"><i></i><span data-i18n="field.cap1">AERIVA Column · Institutional campus</span></span>
+        <span class="tag tag-dim"><i></i><span data-i18n="field.cap2">Concept visualisation</span></span>
+      </figcaption>
+    </figure>
+    <div class="wrap">
+      <blockquote class="field-quote split" data-i18n="field.quote">Biology, made legible in the language of architecture.</blockquote>
+    </div>
+  </section>
+
+  <!-- ================================================================ 02 BIOLOGY -->
+  <section class="sec sec-dark see-through" id="biology" aria-labelledby="bioTitle">
+    <div class="wrap bio-grid">
+      <div class="bio-main">
+        <p class="kicker rv"><b>02</b><span data-i18n="bio.kicker">The Biological Engine</span></p>
+        <h2 class="h2 split" id="bioTitle" data-i18n="bio.title">Powered<br>by Life.</h2>
+        <p class="lead rv" data-i18n="bio.lead">An engineered environment for microscopic life.</p>
+        <p class="body rv" data-i18n="bio.p1">At the centre of AERIVA is the photobioreactor: a controlled environment designed to support microalgae cultivation. Its proposed architecture integrates:</p>
+        <ol class="sys-list rv">
+          <li><b>01</b><span data-i18n="bio.s1">Transparent cultivation chambers</span></li>
+          <li><b>02</b><span data-i18n="bio.s2">Controlled circulation</span></li>
+          <li><b>03</b><span data-i18n="bio.s3">Aeration and gas exchange</span></li>
+          <li><b>04</b><span data-i18n="bio.s4">Temperature monitoring</span></li>
+          <li><b>05</b><span data-i18n="bio.s5">pH monitoring</span></li>
+          <li><b>06</b><span data-i18n="bio.s6">Light monitoring</span></li>
+          <li><b>07</b><span data-i18n="bio.s7">Digital system oversight</span></li>
+        </ol>
+        <p class="status-line rv"><span class="tag tag-dim"><i></i><span data-i18n="bio.proposed">Proposed, not yet built</span></span></p>
+      </div>
+
+      <aside class="bio-side">
+        <article class="organism glass rv">
+          <img src="assets/column-chamber-detail.webp" width="400" height="620" loading="lazy" decoding="async"
+               alt="Close-up render of the AERIVA cultivation chamber with suspended green algae." data-i18n-attr="alt:bio.orgAlt">
+          <div>
+            <p class="mini" data-i18n="bio.orgKicker">Candidate organism</p>
+            <h3><em>Chlorella vulgaris</em></h3>
+            <p data-i18n="bio.orgText">A single-celled green microalga, considered as a candidate organism for AERIVA's initial pilot cultivation. Its suitability is a research question, not a conclusion.</p>
+          </div>
+        </article>
+        <p class="body rv" data-i18n="bio.photo">Like plants, microalgae photosynthesise: using light energy, they take in carbon dioxide and water and build sugars for growth, releasing oxygen as a by-product. AERIVA's chamber is designed to give that process the light, circulation and conditions it needs — and to make it visible.</p>
+        <div class="equation rv" role="img" aria-label="Simplified photosynthesis: carbon dioxide plus water, with light energy, produce glucose and oxygen." data-i18n-attr="aria-label:bio.eqLabel">
+          <span class="t">6CO₂<small data-i18n="bio.eqCo2">Carbon dioxide</small></span><span class="op">+</span>
+          <span class="t">6H₂O<small data-i18n="bio.eqWater">Water</small></span><span class="op">+</span>
+          <span class="t t-light"><span data-i18n="bio.eqLight">Light</span><small data-i18n="bio.eqEnergy">Energy</small></span>
+          <span class="arrow">→</span>
+          <span class="t">C₆H₁₂O₆<small data-i18n="bio.eqGlucose">Glucose</small></span><span class="op">+</span>
+          <span class="t t-o2">6O₂<small data-i18n="bio.eqOxygen">Oxygen</small></span>
+        </div>
+        <p class="note rv"><b data-i18n="bio.noteLead">Research status —</b> <span data-i18n="bio.note">AERIVA has not published measured carbon capture, oxygen output or biomass productivity. Any such performance will be reported only after controlled pilot validation.</span></p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================================================================ 02.2 SCIENCE -->
+  <section class="sec sec-light" id="science" aria-labelledby="sciTitle">
+    <div class="wrap sci-grid">
+      <div class="sci-text">
+        <p class="kicker rv"><b>02.2</b><span data-i18n="sci.kicker">System architecture</span></p>
+        <h2 class="h2 h2-m split" id="sciTitle" data-i18n="sci.title">The System,<br>Made Legible.</h2>
+        <p class="body rv" data-i18n="sci.p1">A simplified view of the proposed photobioreactor: light enters the chamber, air and CO₂ are supplied from below, nutrient medium sustains the culture, circulation keeps it moving, and a sensor layer reports to a digital monitoring interface.</p>
+        <div class="legend rv">
+          <span class="tag"><i></i><span data-i18n="sci.lgFlow">Biological flow</span></span>
+          <span class="tag tag-brass"><i></i><span data-i18n="sci.lgSignal">Sensor signal</span></span>
+          <span class="tag tag-dim"><i></i><span data-i18n="sci.lgProposed">Proposed — not yet installed or tested</span></span>
+        </div>
+        <div class="iface rv" role="group" aria-label="Conceptual monitoring interface, illustrative only" data-i18n-attr="aria-label:sci.ifaceLabel">
+          <div class="iface-head"><span data-i18n="sci.ifaceTitle">Monitoring interface</span><span class="tag tag-brass"><i></i><span data-i18n="sci.conceptual">Conceptual</span></span></div>
+          <div class="iface-row"><span data-i18n="sci.rTemp">Temperature</span><svg viewBox="0 0 92 22" aria-hidden="true"><path d="M0 14 C12 12 20 15 30 13 S52 10 62 12 80 14 92 11"/></svg><em data-i18n="sci.noData">No data</em></div>
+          <div class="iface-row"><span data-i18n="sci.rPh">pH</span><svg viewBox="0 0 92 22" aria-hidden="true"><path d="M0 11 C14 10 22 12 34 11 S56 9 68 11 82 12 92 10"/></svg><em data-i18n="sci.noData">No data</em></div>
+          <div class="iface-row"><span data-i18n="sci.rLight">Light intensity</span><svg viewBox="0 0 92 22" aria-hidden="true"><path d="M0 18 C10 18 16 6 30 5 S50 6 60 6 76 18 92 18"/></svg><em data-i18n="sci.noData">No data</em></div>
+          <div class="iface-row"><span data-i18n="sci.rLevel">Water level</span><svg viewBox="0 0 92 22" aria-hidden="true"><path d="M0 8 H34 C40 8 42 9 48 9 H92"/></svg><em data-i18n="sci.noData">No data</em></div>
+          <div class="iface-row"><span data-i18n="sci.rOd">Optical density trend</span><svg viewBox="0 0 92 22" aria-hidden="true"><path d="M0 19 C20 18 34 16 48 12 S74 5 92 4"/></svg><em data-i18n="sci.noData">No data</em></div>
+        </div>
+        <p class="note rv" data-i18n="sci.note">Sparklines are illustrative shapes only. No live data, no laboratory results — the interface awaits pilot instrumentation.</p>
+      </div>
+
+      <div class="diagram-wrap rv">
+        <svg class="diagram" id="diagram" viewBox="0 0 780 540" role="img" aria-labelledby="diagTitle diagDesc">
+          <title id="diagTitle" data-i18n="sci.dTitle">Simplified AERIVA photobioreactor diagram (proposed)</title>
+          <desc id="diagDesc" data-i18n="sci.dDesc">A cultivation chamber holding microalgae receives light from above, air and CO₂ from below and nutrient medium from a reservoir. A pump circulates the culture. Sensors for water level, temperature, pH, light and optical density connect to a conceptual digital monitoring interface.</desc>
+          <defs>
+            <linearGradient id="chG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#7fc79a" stop-opacity=".55"/>
+              <stop offset=".5" stop-color="#2f8f5b" stop-opacity=".6"/>
+              <stop offset="1" stop-color="#14402a" stop-opacity=".85"/>
+            </linearGradient>
+            <linearGradient id="medG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#a8bba0" stop-opacity=".25"/>
+              <stop offset="1" stop-color="#2f8f5b" stop-opacity=".35"/>
+            </linearGradient>
+            <path id="sigLux" d="M462 150 C520 150 540 182 590 182"/>
+            <path id="sigOd" d="M469 250 H590"/>
+            <path id="sigBus" d="M311 150 H285 V520 H740 V290"/>
+          </defs>
+          <text x="390" y="18" text-anchor="middle" class="lbl-strong" data-i18n="sci.dLight">Light input</text>
+          <rect x="300" y="28" width="180" height="12" rx="6" class="stroke sun"/>
+          <g class="rays">
+            <line class="ray" x1="320" y1="46" x2="338" y2="104"/><line class="ray" x1="355" y1="46" x2="362" y2="104"/>
+            <line class="ray" x1="390" y1="46" x2="390" y2="104"/><line class="ray" x1="425" y1="46" x2="418" y2="104"/>
+            <line class="ray" x1="460" y1="46" x2="442" y2="104"/>
+          </g>
+          <text x="105" y="288" text-anchor="middle" data-i18n="sci.dMedium">Nutrient medium</text>
+          <rect x="40" y="300" width="130" height="110" rx="10" class="stroke draw" pathLength="1"/>
+          <rect x="41" y="342" width="128" height="67" rx="8" fill="url(#medG)"/>
+          <path class="pipe" d="M170 380 H262 C292 380 300 392 324 392"/>
+          <path class="flow slow" d="M170 380 H262 C292 380 300 392 324 392"/>
+          <circle cx="105" cy="480" r="22" class="stroke"/>
+          <text x="105" y="484" text-anchor="middle" class="small">CO₂</text>
+          <text x="105" y="522" text-anchor="middle" data-i18n="sci.dAir">Air / CO₂ supply</text>
+          <path class="pipe" d="M127 480 H390 V412"/>
+          <path class="flow air" d="M127 480 H390 V412"/>
+          <rect x="320" y="110" width="140" height="300" rx="70" fill="url(#chG)"/>
+          <rect x="320" y="110" width="140" height="300" rx="70" class="stroke strong draw" pathLength="1"/>
+          <path d="M360 380 C420 350 420 320 360 290 C300 260 470 240 410 200 C370 170 400 150 410 140" fill="none" stroke="#bfe6c9" stroke-width="2.2" stroke-opacity=".85"/>
+          <path d="M420 380 C360 350 360 320 420 290 C480 260 310 240 370 200 C410 170 380 150 370 140" fill="none" stroke="#7fc79a" stroke-width="2.2" stroke-opacity=".8"/>
+          <g class="bubbles">
+            <circle cx="372" cy="400" r="2.2"><animate attributeName="cy" values="400;140" dur="5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" dur="5s" repeatCount="indefinite"/></circle>
+            <circle cx="392" cy="400" r="1.6"><animate attributeName="cy" values="400;140" dur="4.2s" begin="1.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" dur="4.2s" begin="1.2s" repeatCount="indefinite"/></circle>
+            <circle cx="408" cy="400" r="2"><animate attributeName="cy" values="400;140" dur="5.6s" begin="2.1s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" dur="5.6s" begin="2.1s" repeatCount="indefinite"/></circle>
+          </g>
+          <text x="474" y="100" class="lbl-strong" data-i18n="sci.dChamber">Cultivation chamber</text>
+          <text x="474" y="116" class="italic" data-i18n="sci.dCandidate">Chlorella vulgaris (candidate)</text>
+          <path class="pipe" d="M432 398 C468 440 500 440 534 440"/>
+          <path class="flow" d="M432 398 C468 440 500 440 534 440"/>
+          <path class="pipe" d="M586 440 C640 440 640 320 560 320 H461"/>
+          <path class="flow" d="M586 440 C640 440 640 320 560 320 H461"/>
+          <circle cx="560" cy="440" r="26" class="stroke pump"/>
+          <g transform="translate(560 440)"><g class="rotor">
+            <path d="M0 -15 L0 15 M-15 0 L15 0 M-10 -10 L10 10 M10 -10 L-10 10"/>
+            <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="6s" repeatCount="indefinite"/></g></g>
+          <text x="560" y="494" text-anchor="middle" data-i18n="sci.dCirc">Circulation</text>
+          <use href="#sigBus" class="sig"/>
+          <path class="sig" d="M311 210 H285 M311 270 H285"/>
+          <use href="#sigLux" class="sig"/><use href="#sigOd" class="sig"/>
+          <circle class="sensor" cx="327" cy="150" r="7"/><circle class="sensor" cx="320" cy="210" r="7"/>
+          <circle class="sensor" cx="320" cy="270" r="7"/><circle class="sensor" cx="453" cy="150" r="7"/>
+          <circle class="sensor" cx="460" cy="250" r="7"/>
+          <text x="276" y="146" text-anchor="end" data-i18n="sci.dLevel">Level</text>
+          <text x="276" y="206" text-anchor="end" data-i18n="sci.dTemp">Temp.</text>
+          <text x="276" y="266" text-anchor="end" class="nocase">pH</text>
+          <text x="476" y="140" data-i18n="sci.dLux">Light</text>
+          <text x="480" y="242" data-i18n="sci.dOd">OD / Turbidity</text>
+          <circle class="packet" r="2.6"><animateMotion dur="3.2s" repeatCount="indefinite"><mpath href="#sigLux"/></animateMotion></circle>
+          <circle class="packet" r="2.6"><animateMotion dur="2.6s" begin=".8s" repeatCount="indefinite"><mpath href="#sigOd"/></animateMotion></circle>
+          <circle class="packet" r="2.6"><animateMotion dur="7s" repeatCount="indefinite"><mpath href="#sigBus"/></animateMotion></circle>
+          <rect x="590" y="150" width="170" height="140" rx="6" class="stroke draw panel" pathLength="1"/>
+          <text x="602" y="172" class="lbl-strong" data-i18n="sci.dMonitor">Digital monitoring</text>
+          <text x="602" y="188" class="lbl-brass" data-i18n="sci.dConceptual">Conceptual interface</text>
+          <path d="M602 220 C630 214 650 222 680 216 S730 208 748 212" class="spark s1"/>
+          <path d="M602 246 C628 244 650 236 680 240 S726 248 748 242" class="spark s2"/>
+          <path d="M602 272 C640 270 670 262 700 256 S736 250 748 248" class="spark s3"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ 03 PRODUCTS -->
+  <section class="sec sec-dark" id="products" aria-labelledby="prodTitle">
+    <div class="wrap">
+      <div class="prod-head">
+        <div>
+          <p class="kicker rv"><b>03</b><span data-i18n="prod.kicker">Four forms. One system.</span></p>
+          <h2 class="h2 split" id="prodTitle" data-i18n="prod.title">Designed<br>to Belong.</h2>
+        </div>
+        <p class="lead rv" data-i18n="prod.lead">One biological foundation. Four architectural expressions.</p>
+      </div>
+
+      <div class="prod-tabs rv" role="tablist" aria-label="AERIVA products" data-i18n-attr="aria-label:prod.tabsLabel">
+        <button role="tab" id="tab-0" aria-controls="panel-0" aria-selected="true" tabindex="0" data-prod="0"><span class="n">01</span><span data-i18n="prod.desk">Desk</span></button>
+        <button role="tab" id="tab-1" aria-controls="panel-1" aria-selected="false" tabindex="-1" data-prod="1"><span class="n">02</span><span data-i18n="prod.column">Column</span></button>
+        <button role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" tabindex="-1" data-prod="2"><span class="n">03</span><span data-i18n="prod.tree">Tree</span></button>
+        <button role="tab" id="tab-3" aria-controls="panel-3" aria-selected="false" tabindex="-1" data-prod="3"><span class="n">04</span><span data-i18n="prod.arch">Arch</span></button>
+        <span class="tab-ink" aria-hidden="true"></span>
+      </div>
+
+      <div class="prod-panels">
+        <!-- DESK -->
+        <div class="prod-panel is-active" role="tabpanel" id="panel-0" aria-labelledby="tab-0" tabindex="0">
+          <div class="pv-media">
+            <span class="pv-badge tag tag-dim"><i></i><span data-i18n="prod.pending">Concept schematic · render pending</span></span>
+            <svg class="sch" viewBox="0 0 400 480" role="img" aria-label="Concept schematic of the AERIVA Desk: a compact cultivation unit on a tabletop" data-i18n-attr="aria-label:prod.deskSchLabel">
+              <defs><linearGradient id="gDesk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fc79a" stop-opacity=".75"/><stop offset="1" stop-color="#14402a" stop-opacity=".95"/></linearGradient></defs>
+              <path class="s thin" pathLength="1" d="M30 400 H370 M60 400 V470 M340 400 V470"/>
+              <path class="s" pathLength="1" d="M158 390 C148 340 146 292 156 254 L168 232 C170 220 166 212 146 204 L254 204 C234 212 230 220 232 232 L244 254 C254 292 252 340 242 390 Z"/>
+              <ellipse class="s" pathLength="1" cx="200" cy="202" rx="62" ry="9"/>
+              <path class="s thin" pathLength="1" d="M170 222 H230 M168 228 H232"/>
+              <ellipse class="g" cx="200" cy="314" rx="25" ry="54" fill="url(#gDesk)"/>
+              <ellipse class="s" pathLength="1" cx="200" cy="314" rx="27" ry="56"/>
+              <path class="fl" d="M192 362 C214 346 186 330 208 314 C226 300 188 286 206 268"/>
+              <rect class="s" pathLength="1" x="154" y="388" width="92" height="10" rx="2"/>
+              <text x="200" y="440" text-anchor="middle" data-i18n="prod.deskSch">Tabletop scale · indicative</text>
+            </svg>
+          </div>
+          <div class="pd">
+            <p class="pd-idx">01 / 04 — <span data-i18n="prod.deskType">Tabletop</span></p>
+            <h3><small>AERIVA</small><span data-i18n="prod.desk">Desk</span></h3>
+            <p class="body" data-i18n="prod.deskText">A compact tabletop cultivation system designed for workspaces, studios, reception counters and educational environments.</p>
+            <dl>
+              <div><dt data-i18n="prod.app">Intended application</dt><dd data-i18n="prod.deskApp">Workspaces · studios · reception counters · educational environments</dd></div>
+              <div><dt data-i18n="prod.feature">Key design feature</dt><dd data-i18n="prod.deskFeat">A small-footprint chamber that brings a visible, living biological process to eye level.</dd></div>
+              <div><dt data-i18n="prod.status">Status</dt><dd data-i18n="prod.deskStatus">Concept in design development — no final dimensions</dd></div>
+            </dl>
+          </div>
+        </div>
+        <!-- COLUMN -->
+        <div class="prod-panel" role="tabpanel" id="panel-1" aria-labelledby="tab-1" tabindex="0" hidden>
+          <div class="pv-media pv-photo">
+            <span class="pv-badge tag"><i></i><span data-i18n="prod.render">AERIVA concept render</span></span>
+            <img class="pv-main" id="colMain" src="assets/column-garage.webp" width="1086" height="1448" loading="lazy" decoding="async"
+                 alt="AERIVA Column concept render: a silver column with a glowing green algae chamber in a dark parking structure."
+                 data-i18n-attr="alt:prod.colAlt">
+          </div>
+          <div class="pd">
+            <p class="pd-idx">02 / 04 — <span data-i18n="prod.colType">Vertical installation</span></p>
+            <h3><small>AERIVA</small><span data-i18n="prod.column">Column</span></h3>
+            <p class="body" data-i18n="prod.colText">A vertical architectural installation designed for hotels, corporate interiors and institutional spaces.</p>
+            <div class="pv-thumbs" id="colThumbs" role="group" aria-label="Column render gallery" data-i18n-attr="aria-label:prod.gallery">
+              <button type="button" class="is-active" data-src="assets/column-garage.webp" aria-pressed="true"><img src="assets/column-garage.webp" alt="" loading="lazy"><span class="sr-only" data-i18n="prod.view1">Render 1: installation view</span></button>
+              <button type="button" data-src="assets/column-pearl-front.webp" aria-pressed="false"><img src="assets/column-pearl-front.webp" alt="" loading="lazy"><span class="sr-only" data-i18n="prod.view2">Render 2: pearl finish, front</span></button>
+              <button type="button" data-src="assets/column-pearl-three-quarter.webp" aria-pressed="false"><img src="assets/column-pearl-three-quarter.webp" alt="" loading="lazy"><span class="sr-only" data-i18n="prod.view3">Render 3: pearl finish, three-quarter</span></button>
+              <button type="button" data-src="assets/column-pearl-side.webp" aria-pressed="false"><img src="assets/column-pearl-side.webp" alt="" loading="lazy"><span class="sr-only" data-i18n="prod.view4">Render 4: pearl finish, side</span></button>
+              <button type="button" data-src="assets/column-solar-top.webp" aria-pressed="false"><img src="assets/column-solar-top.webp" alt="" loading="lazy"><span class="sr-only" data-i18n="prod.view5">Render 5: solar top</span></button>
+              <button type="button" data-src="assets/column-chamber-detail.webp" aria-pressed="false"><img src="assets/column-chamber-detail.webp" alt="" loading="lazy"><span class="sr-only" data-i18n="prod.view6">Render 6: chamber detail</span></button>
+            </div>
+            <dl>
+              <div><dt data-i18n="prod.app">Intended application</dt><dd data-i18n="prod.colApp">Hotels · corporate interiors · institutional spaces</dd></div>
+              <div><dt data-i18n="prod.feature">Key design feature</dt><dd data-i18n="prod.colFeat">A tall transparent cultivation chamber framed by a sculpted shell, crowned by a flared, vented collar and a dark panelled top disc.</dd></div>
+              <div><dt data-i18n="prod.status">Status</dt><dd data-i18n="prod.colStatus">Concept visualised in renders — not construction-ready</dd></div>
+            </dl>
+          </div>
+        </div>
+        <!-- TREE -->
+        <div class="prod-panel" role="tabpanel" id="panel-2" aria-labelledby="tab-2" tabindex="0" hidden>
+          <div class="pv-media">
+            <span class="pv-badge tag tag-dim"><i></i><span data-i18n="prod.pending">Concept schematic · render pending</span></span>
+            <svg class="sch" viewBox="0 0 400 480" role="img" aria-label="Concept schematic of the AERIVA Tree: a branching structure carrying cultivation chambers and canopy discs" data-i18n-attr="aria-label:prod.treeSchLabel">
+              <defs><linearGradient id="gTree" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fc79a" stop-opacity=".75"/><stop offset="1" stop-color="#14402a" stop-opacity=".95"/></linearGradient></defs>
+              <path class="s thin" pathLength="1" d="M40 470 H360"/>
+              <path class="s" pathLength="1" d="M176 470 C170 400 172 320 184 252 L216 252 C228 320 230 400 224 470 Z"/>
+              <ellipse class="g" cx="200" cy="372" rx="13" ry="70" fill="url(#gTree)"/>
+              <ellipse class="s" pathLength="1" cx="200" cy="372" rx="15" ry="72"/>
+              <path class="s" pathLength="1" d="M192 252 C186 200 150 172 112 146 M200 252 C200 200 200 150 200 106 M208 252 C214 200 250 172 290 138 M196 214 C180 196 166 190 150 184 M204 214 C220 196 236 188 252 180"/>
+              <ellipse class="s" pathLength="1" cx="108" cy="140" rx="44" ry="7"/>
+              <ellipse class="s" pathLength="1" cx="200" cy="100" rx="52" ry="8"/>
+              <ellipse class="s" pathLength="1" cx="294" cy="132" rx="46" ry="7"/>
+              <ellipse class="s thin" pathLength="1" cx="146" cy="180" rx="28" ry="5"/>
+              <ellipse class="s thin" pathLength="1" cx="256" cy="176" rx="30" ry="5"/>
+              <rect class="g" x="134" y="150" width="10" height="26" rx="5" fill="url(#gTree)" transform="rotate(-50 139 163)"/>
+              <rect class="g" x="195" y="130" width="10" height="30" rx="5" fill="url(#gTree)"/>
+              <rect class="g" x="256" y="150" width="10" height="26" rx="5" fill="url(#gTree)" transform="rotate(48 261 163)"/>
+              <path class="fl" d="M200 440 V260 C200 220 200 170 200 112"/>
+              <path class="fl" d="M196 250 C186 200 150 172 114 148"/>
+              <path class="fl" d="M204 250 C214 200 250 172 288 140"/>
+              <text x="200" y="40" text-anchor="middle" data-i18n="prod.treeSch">Biomimetic installation · indicative</text>
+            </svg>
+          </div>
+          <div class="pd">
+            <p class="pd-idx">03 / 04 — <span data-i18n="prod.treeType">Biomimetic</span></p>
+            <h3><small>AERIVA</small><span data-i18n="prod.tree">Tree</span></h3>
+            <p class="body" data-i18n="prod.treeText">A larger biomimetic architectural installation envisioned for campuses, public environments and institutional spaces.</p>
+            <dl>
+              <div><dt data-i18n="prod.app">Intended application</dt><dd data-i18n="prod.treeApp">Campuses · public environments · institutional spaces</dd></div>
+              <div><dt data-i18n="prod.feature">Key design feature</dt><dd data-i18n="prod.treeFeat">A branching form that distributes cultivation through a tree-like structure.</dd></div>
+              <div><dt data-i18n="prod.status">Status</dt><dd data-i18n="prod.earlyStatus">Early concept — form under exploration</dd></div>
+            </dl>
+          </div>
+        </div>
+        <!-- ARCH -->
+        <div class="prod-panel" role="tabpanel" id="panel-3" aria-labelledby="tab-3" tabindex="0" hidden>
+          <div class="pv-media">
+            <span class="pv-badge tag tag-dim"><i></i><span data-i18n="prod.pending">Concept schematic · render pending</span></span>
+            <svg class="sch" viewBox="0 0 400 480" role="img" aria-label="Concept schematic of the AERIVA Arch: two cultivation pillars joined by an arched span" data-i18n-attr="aria-label:prod.archSchLabel">
+              <defs><linearGradient id="gArch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fc79a" stop-opacity=".75"/><stop offset="1" stop-color="#14402a" stop-opacity=".95"/></linearGradient></defs>
+              <path class="s thin" pathLength="1" d="M20 470 H380"/>
+              <path class="s" pathLength="1" d="M70 470 V214 C70 64 330 64 330 214 V470 M140 470 V214 C140 126 260 126 260 214 V470"/>
+              <path class="s thin" pathLength="1" d="M70 214 H140 M260 214 H330"/>
+              <ellipse class="g" cx="105" cy="350" rx="15" ry="82" fill="url(#gArch)"/>
+              <ellipse class="g" cx="295" cy="350" rx="15" ry="82" fill="url(#gArch)"/>
+              <ellipse class="s" pathLength="1" cx="105" cy="350" rx="17" ry="84"/>
+              <ellipse class="s" pathLength="1" cx="295" cy="350" rx="17" ry="84"/>
+              <path class="fl" d="M105 268 V214 C105 96 295 96 295 214 V268"/>
+              <path class="s thin" pathLength="1" d="M92 230 C92 112 308 112 308 230"/>
+              <text x="200" y="40" text-anchor="middle" data-i18n="prod.archSch">Gateway structure · indicative</text>
+            </svg>
+          </div>
+          <div class="pd">
+            <p class="pd-idx">04 / 04 — <span data-i18n="prod.archType">Threshold</span></p>
+            <h3><small>AERIVA</small><span data-i18n="prod.arch">Arch</span></h3>
+            <p class="body" data-i18n="prod.archText">An architectural entrance structure integrating biological cultivation into a gateway experience.</p>
+            <dl>
+              <div><dt data-i18n="prod.app">Intended application</dt><dd data-i18n="prod.archApp">Entrances · gateways · thresholds</dd></div>
+              <div><dt data-i18n="prod.feature">Key design feature</dt><dd data-i18n="prod.archFeat">Cultivation set within the pillars and span, so visitors pass through a living system.</dd></div>
+              <div><dt data-i18n="prod.status">Status</dt><dd data-i18n="prod.earlyStatus">Early concept — form under exploration</dd></div>
+            </dl>
+          </div>
+        </div>
+      </div>
+
+      <div class="prod-nav">
+        <button type="button" class="round" data-prod-step="-1" aria-label="Previous product" data-i18n-attr="aria-label:prod.prev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2 4 7l5 5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
+        <span class="count" aria-live="polite"><b id="prodCount">01</b> / 04</span>
+        <button type="button" class="round" data-prod-step="1" aria-label="Next product" data-i18n-attr="aria-label:prod.next"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ 04 FUTURE -->
+  <section class="sec sec-light" id="future" aria-labelledby="futTitle">
+    <div class="wrap future-grid">
+      <div class="future-text">
+        <p class="kicker rv"><b>04</b><span data-i18n="fut.kicker">The Future is Alive</span></p>
+        <h2 class="h2 split" id="futTitle" data-i18n="fut.title">Building<br>Living Systems.</h2>
+        <p class="lead rv" data-i18n="fut.lead">An architectural vision moving towards scientific validation and real-world application.</p>
+        <p class="body rv" data-i18n="fut.p1">AERIVA is being developed through a staged process connecting research, design, prototyping and commercial exploration.</p>
+      </div>
+      <ol class="path" id="path" aria-label="Development pathway" data-i18n-attr="aria-label:fut.pathLabel">
+        <li class="now rv"><div class="top"><h3><span>01</span><b data-i18n="fut.s1">Research</b></h3><span class="st" data-i18n="fut.st1">Current focus</span></div><p data-i18n="fut.d1">Microalgae selection and scientific literature.</p></li>
+        <li class="rv"><div class="top"><h3><span>02</span><b data-i18n="fut.s2">Prototype</b></h3><span class="st" data-i18n="fut.st2">Next</span></div><p data-i18n="fut.d2">Development of controlled cultivation modules.</p></li>
+        <li class="rv"><div class="top"><h3><span>03</span><b data-i18n="fut.s3">Validation</b></h3><span class="st" data-i18n="fut.stPlanned">Planned</span></div><p data-i18n="fut.d3">Monitoring growth, temperature, pH, energy use and operating stability.</p></li>
+        <li class="rv"><div class="top"><h3><span>04</span><b data-i18n="fut.s4">Integration</b></h3><span class="st" data-i18n="fut.stPlanned">Planned</span></div><p data-i18n="fut.d4">Exploring architectural applications and serviceability.</p></li>
+        <li class="rv"><div class="top"><h3><span>05</span><b data-i18n="fut.s5">Deployment</b></h3><span class="st" data-i18n="fut.st5">Future</span></div><p data-i18n="fut.d5">Future institutional pilots and commercial applications.</p></li>
+        <span class="rail" aria-hidden="true"><i id="rail"></i></span>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================================================================ CLOSING -->
+  <section class="sec sec-dark see-through closing" id="closing" aria-labelledby="closeTitle">
+    <div class="wrap closing-inner">
+      <p class="kicker rv"><b>AERIVA</b><span data-i18n="close.kicker">Building Living Systems</span></p>
+      <h2 class="h2 h2-xl split" id="closeTitle" data-i18n="close.title">Not simply<br>architecture.</h2>
+      <p class="closing-accent rv" data-i18n="close.accent">A living system.</p>
+      <p class="body rv" data-i18n="close.p1">We are seeking research partners, pilot sites and collaborators across architecture, biotechnology and the built environment.</p>
+      <div class="cta-row rv">
+        <button class="btn btn-light magnetic" type="button" data-contact><span data-i18n="close.ctaCollab">Collaborate</span>
+          <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
+        <a class="btn btn-ghost magnetic" href="#hero" data-i18n="close.ctaTop">Back to the beginning</a>
+      </div>
+    </div>
+
+    <footer class="footer wrap">
+      <div class="footer-brand">
+        <img src="assets/aeriva-mark.webp" alt="" width="40" height="36" loading="lazy">
+        <div><b>AERIVA</b><span data-i18n="foot.tag">Building Living Systems</span></div>
+      </div>
+      <nav class="footer-nav" aria-label="Footer" data-i18n-attr="aria-label:foot.label">
+        <a href="#architecture" data-i18n="nav.architecture">Architecture</a>
+        <a href="#biology" data-i18n="nav.biology">Biology</a>
+        <a href="#science" data-i18n="nav.science">Science</a>
+        <a href="#products" data-i18n="nav.products">Products</a>
+        <a href="#future" data-i18n="nav.future">Future</a>
+        <button type="button" data-contact data-i18n="nav.contact">Contact</button>
+        <button type="button" id="replayIntro" data-i18n="foot.replay">Replay intro</button>
+      </nav>
+      <div class="footer-base">
+        <span>© <span id="year">2026</span> AERIVA — <span data-i18n="foot.tag">Building Living Systems</span></span>
+        <span data-i18n="foot.disclaimer">Early-stage research &amp; development concept · Visualisations are conceptual</span>
+      </div>
+    </footer>
+  </section>
+</main>
+
+<!-- ================================================================ CONTACT DRAWER -->
+<div class="drawer-bg" data-close-drawer hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+  <div class="drawer-head">
+    <p class="kicker"><b>●</b><span data-i18n="form.kicker">Contact / Collaborate</span></p>
+    <button class="round" type="button" data-close-drawer aria-label="Close contact panel" data-i18n-attr="aria-label:form.close"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" stroke-width="1.3"/></svg></button>
+  </div>
+  <form class="drawer-body" id="contactForm" novalidate>
+    <h2 id="drawerTitle"><span data-i18n="form.title1">Grow it</span> <em data-i18n="form.title2">with us.</em></h2>
+    <p class="body" data-i18n="form.intro">Tell us how you would like to be involved. Submitting opens your email client with the message prepared.</p>
+    <fieldset class="field">
+      <legend data-i18n="form.interest">Interest</legend>
+      <div class="chips">
+        <label><input type="radio" name="interest" value="Research partnership" checked><span data-i18n="form.iResearch">Research</span></label>
+        <label><input type="radio" name="interest" value="Pilot site"><span data-i18n="form.iPilot">Pilot site</span></label>
+        <label><input type="radio" name="interest" value="Architecture &amp; design"><span data-i18n="form.iArch">Architecture</span></label>
+        <label><input type="radio" name="interest" value="Investment"><span data-i18n="form.iInvest">Investment</span></label>
+        <label><input type="radio" name="interest" value="Press"><span data-i18n="form.iPress">Press</span></label>
+      </div>
+    </fieldset>
+    <div class="field"><label for="fName" data-i18n="form.name">Name</label><input id="fName" name="name" autocomplete="name" required></div>
+    <div class="field"><label for="fOrg" data-i18n="form.org">Organisation</label><input id="fOrg" name="org" autocomplete="organization"></div>
+    <div class="field"><label for="fEmail" data-i18n="form.email">Email</label><input id="fEmail" name="email" type="email" autocomplete="email" required></div>
+    <div class="field"><label for="fMsg" data-i18n="form.message">Message</label><textarea id="fMsg" name="message" rows="4"></textarea></div>
+    <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
+    <div><button class="btn btn-light" type="submit"><span data-i18n="form.submit">Prepare email</span>
+      <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button></div>
+  </form>
+</aside>
+
+<noscript><style>.intro{display:none}.rv,.split .wi{opacity:1!important;transform:none!important}</style></noscript>
+</body>
+</html>
